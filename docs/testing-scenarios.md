@@ -1,39 +1,39 @@
-# Testing Scenarios
+# Scénarios de test
 
-## Scenario 1
+## Scénario 1
 
-User:
-Analyze this vendor contract.
+Utilisateur :
+Analyser ce contrat de fournisseur.
 
-Expected Result:
-Executive summary with risk assessment.
-
----
-
-## Scenario 2
-
-User:
-Compare this agreement with company policy.
-
-Expected Result:
-Compliance gap detection.
+Résultat attendu :
+Résumé exécutif avec évaluation des risques.
 
 ---
 
-## Scenario 3
+## Scénario 2
 
-User:
-Identify any critical risks.
+Utilisateur :
+Comparer cet accord avec la politique de l'entreprise.
 
-Expected Result:
-Risk score and escalation recommendation.
+Résultat attendu :
+Détection des lacunes en matière de conformité.
 
 ---
 
-## Scenario 4
+## Scénario 3
 
-User:
-Summarize obligations and renewal dates.
+Utilisateur :
+Identifier tous les risques critiques.
 
-Expected Result:
-Clear extraction of important contract terms.
+Résultat attendu :
+Score de risque et recommandation d'escalade.
+
+---
+
+## Scénario 4
+
+Utilisateur :
+Résumer les obligations et les dates de renouvellement.
+
+Résultat attendu :
+Extraction claire des conditions importantes du contrat.

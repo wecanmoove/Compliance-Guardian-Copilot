@@ -1,7 +1,7 @@
-# Solution Overview
+# Vue d'ensemble de la solution
 
-Compliance Guardian Copilot is an enterprise AI assistant that streamlines compliance operations.
+Compliance Guardian Copilot est un assistant IA d'entreprise qui rationalise les opérations de conformité.
 
-The agent analyzes contracts and policies, identifies compliance gaps, assigns risk scores, and generates actionable recommendations.
+L'agent analyse les contrats et les politiques, identifie les lacunes en matière de conformité, attribue des scores de risque et génère des recommandations exploitables.
 
-The solution enables organizations to improve review quality while reducing manual effort.
+La solution permet aux organisations d'améliorer la qualité des examens tout en réduisant les efforts manuels.

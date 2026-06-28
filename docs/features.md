@@ -1,31 +1,31 @@
-# Features
+# Fonctionnalités
 
-## Contract Review
+## Examen des contrats
 
-- Clause analysis
-- Obligation extraction
-- Termination analysis
+- Analyse des clauses
+- Extraction des obligations
+- Analyse de la résiliation
 
-## Compliance Detection
+## Détection de la conformité
 
-- Policy comparison
-- Regulatory alignment checks
-- Missing requirement detection
+- Comparaison des politiques
+- Vérifications d'alignement réglementaire
+- Détection des exigences manquantes
 
-## Risk Assessment
+## Évaluation des risques
 
-- Low Risk
-- Medium Risk
-- High Risk
-- Critical Risk
+- Risque faible
+- Risque moyen
+- Risque élevé
+- Risque critique
 
-## Executive Reporting
+## Rapports exécutifs
 
-- Summaries
-- Findings
-- Recommendations
+- Résumés
+- Résultats
+- Recommandations
 
-## Workflow Support
+## Support du flux de travail
 
-- Escalation recommendations
-- Human review guidance
+- Recommandations d'escalade
+- Orientation pour l'examen humain
