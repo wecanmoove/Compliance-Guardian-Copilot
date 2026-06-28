@@ -1,23 +1,23 @@
-# Compliance Guardian Portal
+# Portail Compliance Guardian
 
-A React + .NET 8 portal for submitting and reviewing contracts analyzed by the Compliance-Guardian-Copilot engine.
+Un portail React + .NET 8 pour soumettre et examiner les contrats analysés par le moteur Compliance-Guardian-Copilot.
 
 ## Architecture
 
 ```
 portal/
   backend/src/
-    Portal.Api/          # .NET 8 Web API (JWT/Entra ID auth, EF Core)
-    Portal.Domain/       # Domain models and interfaces
+    Portal.Api/          # API Web .NET 8 (authentification JWT/Entra ID, EF Core)
+    Portal.Domain/       # Modèles de domaine et interfaces
     Portal.Infrastructure/ # EF Core DbContext + PortalContractService
-    Portal.sln           # Visual Studio solution
+    Portal.sln           # Solution Visual Studio
   frontend/
     src/
       pages/             # ContractUploadPage, ContractsListPage
-      App.tsx            # Root component + navigation
-      api.ts             # JWT-authenticated API client
-      types.ts           # TypeScript interfaces
-      main.tsx           # Vite entry point
+      App.tsx            # Composant racine + navigation
+      api.ts             # Client API authentifié par JWT
+      types.ts           # Interfaces TypeScript
+      main.tsx           # Point d'entrée Vite
     index.html
     package.json
     vite.config.ts
@@ -27,18 +27,18 @@ portal/
     Dockerfile.frontend
     docker-compose.yml
   README.md
-  start.sh              # Linux/Mac local dev launcher
-  start.ps1             # Windows local dev launcher
+  start.sh              # Lanceur dev local Linux/Mac
+  start.ps1             # Lanceur dev local Windows
 ```
 
-## Prerequisites
+## Prérequis
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 20+](https://nodejs.org/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) *(for Docker mode)*
-- Azure AD tenant *(for Entra ID auth — optional for local dev)*
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) *(pour le mode Docker)*
+- Locataire Azure AD *(pour l'authentification Entra ID — optionnel pour le dev local)*
 
-## Quick Start (Local Dev)
+## Démarrage rapide (Dev local)
 
 ### Linux / Mac
 ```bash
@@ -50,13 +50,13 @@ bash portal/start.sh
 .\portal\start.ps1
 ```
 
-This automatically:
-1. Installs frontend npm dependencies if missing
-2. Restores .NET NuGet packages via `Portal.sln`
-3. Starts the backend API on **http://localhost:5000**
-4. Starts the Vite dev server on **http://localhost:3000**
+Ceci effectue automatiquement :
+1. Installation des dépendances npm frontend si absent
+2. Restauration des packages .NET NuGet via `Portal.sln`
+3. Démarrage de l'API backend sur **http://localhost:5000**
+4. Démarrage du serveur de développement Vite sur **http://localhost:3000**
 
-## Docker Compose (All Services)
+## Docker Compose (Tous les services)
 
 ```bash
 cd portal/deployment/docker
@@ -66,32 +66,32 @@ docker-compose up --build
 | Service | URL |
 |---------|-----|
 | Frontend | http://localhost:3000 |
-| Backend API | http://localhost:5000 |
-| Swagger UI | http://localhost:5000/swagger |
+| API Backend | http://localhost:5000 |
+| Interface Swagger | http://localhost:5000/swagger |
 | SQL Server | localhost:1433 |
 
 ## Configuration
 
-Update `portal/backend/src/Portal.Api/appsettings.json`:
+Mettez à jour `portal/backend/src/Portal.Api/appsettings.json` :
 
 ```json
 {
   "Auth": {
-    "Authority": "https://login.microsoftonline.com/{YOUR_TENANT_ID}/v2.0",
-    "Audience": "{YOUR_CLIENT_ID}"
+    "Authority": "https://login.microsoftonline.com/{VOTRE_ID_LOCATAIRE}/v2.0",
+    "Audience": "{VOTRE_ID_CLIENT}"
   },
   "CoreApi": {
-    "BaseUrl": "https://your-compliance-engine-api"
+    "BaseUrl": "https://votre-api-moteur-conformite"
   },
   "ConnectionStrings": {
-    "PortalDatabase": "Server=localhost,1433;Database=PortalDb;User=sa;Password=YourStrongPassword123!;"
+    "PortalDatabase": "Server=localhost,1433;Database=PortalDb;User=sa;Password=VotreMotDePasseRobuste123!;"
   }
 }
 ```
 
-## EF Core Migrations
+## Migrations EF Core
 
-First time setup — run from repo root:
+Configuration initiale — exécutez depuis la racine du dépôt :
 
 ```bash
 cd portal/backend/src
@@ -101,37 +101,37 @@ dotnet ef database update --project Portal.Infrastructure --startup-project Port
 
 ## CI/CD
 
-GitHub Actions workflow at `.github/workflows/ci.yml` runs on every push/PR to `main`:
+Flux de travail GitHub Actions à `.github/workflows/ci.yml` s'exécute sur chaque push/PR vers `main` :
 
-1. **build-backend** — restore + build + test via `Portal.sln`
+1. **build-backend** — restauration + compilation + tests via `Portal.sln`
 2. **build-frontend** — `npm ci` + `npm run build`
-3. **docker-build** — verify Docker images build for both services
+3. **docker-build** — vérification de la compilation des images Docker pour les deux services
 
-## API Endpoints
+## Points de terminaison API
 
-All endpoints require `Authorization: Bearer <token>` with the `ComplianceUser` policy.
+Tous les points de terminaison nécessitent `Authorization: Bearer <token>` avec la politique `ComplianceUser`.
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/portal/contracts/submit` | Upload contract file (base64) for analysis |
-| `GET` | `/portal/contracts` | List all submitted contracts |
-| `GET` | `/portal/contracts/{id}` | Get contract details + risk findings |
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| `POST` | `/portal/contracts/submit` | Télécharger un fichier de contrat (base64) pour analyse |
+| `GET` | `/portal/contracts` | Lister tous les contrats soumis |
+| `GET` | `/portal/contracts/{id}` | Obtenir les détails du contrat + résultats des risques |
 
-## Risk Levels
+## Niveaux de risque
 
-| Level | Color | Meaning |
-|-------|-------|---------|
-| Low | Green | Minor clause concerns |
-| Medium | Orange | Review recommended |
-| High | Red-Orange | Legal review required |
-| Critical | Dark Red | Immediate action needed |
+| Niveau | Couleur | Signification |
+|--------|--------|---------------|
+| Faible | Vert | Préoccupations mineures concernant les clauses |
+| Moyen | Orange | Examen recommandé |
+| Élevé | Rouge-Orange | Examen juridique requis |
+| Critique | Rouge foncé | Action immédiate requise |
 
-## Next Steps
+## Prochaines étapes
 
-- [ ] Connect real Azure SQL DB and apply EF Core migrations
-- [ ] Integrate SharePoint document library as upload source
-- [ ] Add Teams notification on high-risk contract detection
-- [ ] Extend Copilot Studio plugin to surface portal data
-- [ ] Add Microsoft Purview sensitivity label support
-- [ ] Add contract detail page with full risk breakdown
-- [ ] Implement MSAL.js for proper Entra ID token acquisition
+- [ ] Connecter une véritable base de données SQL Azure et appliquer les migrations EF Core
+- [ ] Intégrer la bibliothèque de documents SharePoint comme source de téléchargement
+- [ ] Ajouter les notifications Teams lors de la détection d'un contrat à risque élevé
+- [ ] Étendre le plug-in Copilot Studio pour afficher les données du portail
+- [ ] Ajouter le support d'étiquette de sensibilité Microsoft Purview
+- [ ] Ajouter une page de détails du contrat avec ventilation complète des risques
+- [ ] Implémenter MSAL.js pour une acquisition de jetons Entra ID appropriée

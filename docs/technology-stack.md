@@ -1,23 +1,23 @@
-# Technology Stack
+# Pile technologique
 
-## AI Platform
+## Plateforme IA
 
 - Microsoft Copilot Studio
 
-## Intelligence Layer
+## Couche d'intelligence
 
 - Microsoft Work IQ
 
-## Enterprise Services
+## Services d'entreprise
 
 - Microsoft Teams
 - Outlook
 - SharePoint
 
-## Platform
+## Plateforme
 
 - Microsoft Power Platform
 
-## Model
+## Modèle
 
 - Claude Sonnet 4.6

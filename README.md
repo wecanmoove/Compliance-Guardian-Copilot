@@ -1,58 +1,58 @@
 # Compliance Guardian Copilot
 
-AI-Powered Contract & Compliance Risk Intelligence built with Microsoft Copilot Studio.
+Intelligence de risque de contrats et de conformité alimentée par l'IA, construite avec Microsoft Copilot Studio.
 
-## Overview
+## Vue d'ensemble
 
-Compliance Guardian Copilot is an enterprise AI agent that helps organizations analyze contracts, policies, and regulatory documents to identify risks, compliance gaps, and recommended remediation actions.
+Compliance Guardian Copilot est un agent IA d'entreprise qui aide les organisations à analyser les contrats, les politiques et les documents réglementaires pour identifier les risques, les lacunes en matière de conformité et les mesures de correction recommandées.
 
-Built using Microsoft Copilot Studio and Microsoft Work IQ, the solution provides intelligent document analysis, risk scoring, policy comparison, and enterprise workflow support.
+Construite avec Microsoft Copilot Studio et Microsoft Work IQ, la solution offre une analyse intelligente des documents, une notation des risques, une comparaison des politiques et un support de flux de travail d'entreprise.
 
-## Problem
+## Problème
 
-Organizations spend significant time manually reviewing:
+Les organisations consacrent beaucoup de temps à l'examen manuel de :
 
-- Vendor contracts
-- NDAs
-- Compliance policies
-- Regulatory documents
-- Procurement agreements
+- Contrats de fournisseurs
+- Accords de non-divulgation
+- Politiques de conformité
+- Documents réglementaires
+- Accords d'approvisionnement
 
-Manual reviews are time-consuming, inconsistent, and prone to human error.
+Les examens manuels sont chronophages, incohérents et sujets aux erreurs humaines.
 
 ## Solution
 
-Compliance Guardian Copilot automates compliance analysis by:
+Compliance Guardian Copilot automatise l'analyse de la conformité en :
 
-- Reviewing contracts
-- Identifying risky clauses
-- Detecting compliance gaps
-- Comparing agreements against policies
-- Generating executive summaries
-- Recommending corrective actions
+- Examinant les contrats
+- Identifiant les clauses risquées
+- Détectant les lacunes en matière de conformité
+- Comparant les accords par rapport aux politiques
+- Générant des résumés exécutifs
+- Recommandant des mesures correctives
 
-## Key Features
+## Fonctionnalités clés
 
-### Contract Analysis
-Extracts obligations, liabilities, dates, and termination clauses.
+### Analyse des contrats
+Extrait les obligations, responsabilités, dates et clauses de résiliation.
 
-### Compliance Gap Detection
-Compares agreements against organizational policies.
+### Détection des lacunes en matière de conformité
+Compare les accords par rapport aux politiques organisationnelles.
 
-### Risk Assessment
-Classifies findings as:
-- Low
-- Medium
-- High
-- Critical
+### Évaluation des risques
+Classifie les résultats comme :
+- Faible
+- Moyen
+- Élevé
+- Critique
 
-### Executive Summaries
-Creates concise business-focused reports.
+### Résumés exécutifs
+Crée des rapports concis et axés sur les activités.
 
-### Enterprise Knowledge Integration
-Uses Microsoft Work IQ and enterprise knowledge sources.
+### Intégration des connaissances d'entreprise
+Utilise Microsoft Work IQ et les sources de connaissances d'entreprise.
 
-## Microsoft Technologies
+## Technologies Microsoft
 
 - Microsoft Copilot Studio
 - Microsoft Work IQ
@@ -64,16 +64,16 @@ Uses Microsoft Work IQ and enterprise knowledge sources.
 
 ## Architecture
 
-See `/architecture`
+Voir `/architecture`
 
-## Demo
+## Démo
 
-See `/demo`
+Voir `/demo`
 
-## Hackathon Track
+## Catégorie Hackathon
 
-Enterprise Agents
+Agents d'entreprise
 
-## Author
+## Auteur
 
 Aditya Waingankar

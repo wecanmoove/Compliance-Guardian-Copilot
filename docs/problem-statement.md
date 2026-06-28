@@ -1,13 +1,13 @@
-# Problem Statement
+# Déclaration du problème
 
-Legal and compliance teams spend considerable effort reviewing contracts and policies manually.
+Les équipes juridiques et de conformité consacrent considérable effort à l'examen manuel des contrats et des politiques.
 
-Challenges include:
+Les défis incluent :
 
-- Time-consuming reviews
-- Inconsistent evaluations
-- Missed compliance risks
-- Delayed approvals
-- Difficulty locating relevant policies
+- Examens chronophages
+- Évaluations incohérentes
+- Risques de conformité manqués
+- Approbations retardées
+- Difficulté à localiser les politiques pertinentes
 
-Organizations need a faster and more reliable method to identify compliance risks before agreements are approved.
+Les organisations ont besoin d'une méthode plus rapide et plus fiable pour identifier les risques de conformité avant l'approbation des accords.
