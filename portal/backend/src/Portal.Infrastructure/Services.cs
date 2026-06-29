@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text.Json;
 using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +7,6 @@ using Portal.Domain;
 
 namespace Portal.Infrastructure;
 
-// === Interface ===
 public interface IPortalContractService
 {
     Task<PortalContractResult> SubmitAndAnalyzeAsync(PortalContractUploadRequest request);
@@ -16,17 +14,13 @@ public interface IPortalContractService
     Task<IReadOnlyCollection<PortalContractSummary>> ListContractsAsync();
 }
 
-// === DbContext ===
-public class PortalDbContext : Microsoft.EntityFrameworkCore.DbContext
+public class PortalDbContext : DbContext
 {
-    public PortalDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<PortalDbContext> options)
+    public PortalDbContext(DbContextOptions<PortalDbContext> options)
         : base(options) { }
 
-    public Microsoft.EntityFrameworkCore.DbSet<PortalContractEntity> Contracts =>
-        Set<PortalContractEntity>();
-
-    public Microsoft.EntityFrameworkCore.DbSet<PortalRiskFindingEntity> RiskFindings =>
-        Set<PortalRiskFindingEntity>();
+    public DbSet<PortalContractEntity> Contracts => Set<PortalContractEntity>();
+    public DbSet<PortalRiskFindingEntity> RiskFindings => Set<PortalRiskFindingEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,7 +32,6 @@ public class PortalDbContext : Microsoft.EntityFrameworkCore.DbContext
     }
 }
 
-// === Service ===
 public class PortalContractService : IPortalContractService
 {
     private readonly HttpClient _coreClient;
@@ -76,54 +69,30 @@ public class PortalContractService : IPortalContractService
             rawText = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.Base64Content));
         }
 
-        var coreRequest = new
-        {
-            id = contractId,
-            title = request.FileName,
-            rawText,
-            sourceSystem = "Portal"
-        };
-
-        PortalContractResult portalResult;
-        try
-        {
-            var response = await _coreClient.PostAsJsonAsync("/contracts/analyze", coreRequest);
-            response.EnsureSuccessStatusCode();
-            var coreResult = await response.Content.ReadFromJsonAsync<CoreContractAnalysisResult>();
-            portalResult = MapCoreResult(coreResult!);
-            _logger.LogInformation("Core API analysis succeeded for {ContractId}", contractId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Core API unavailable for {ContractId}, using fallback result", contractId);
-            portalResult = new PortalContractResult
-            {
-                ContractId = contractId,
-                Summary = "Analysis pending - core API unavailable.",
-                Findings = new List<RiskFinding>()
-            };
-        }
+        var portalResult = await TryCoreApiAnalysisAsync(contractId, request.FileName, rawText)
+            ?? ContractAnalyzer.Analyze(contractId, request.FileName, rawText);
 
         var entity = new PortalContractEntity
         {
-            ContractId = portalResult.ContractId,
+            ContractId = contractId,
             FileName = request.FileName,
             BusinessOwner = request.BusinessOwner,
             Department = request.Department,
-            HighestRiskLevel = portalResult.Findings
-                .Select(f => f.Level).OrderByDescending(l => l)
-                .FirstOrDefault() ?? "Low",
+            HighestRiskLevel = portalResult.OverallRisk,
+            Status = portalResult.Status,
             Summary = portalResult.Summary,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = portalResult.SubmittedAt,
             Findings = portalResult.Findings.Select(f => new PortalRiskFindingEntity
             {
-                ContractId = portalResult.ContractId,
+                ContractId = contractId,
                 ClauseReference = f.ClauseReference,
                 Description = f.Description,
                 Level = f.Level,
                 Recommendation = f.Recommendation
             }).ToList()
         };
+
+        portalResult.ContractId = contractId;
 
         _db.Contracts.Add(entity);
         await _db.SaveChangesAsync();
@@ -145,24 +114,15 @@ public class PortalContractService : IPortalContractService
             return null;
         }
 
-        return new PortalContractResult
-        {
-            ContractId = entity.ContractId,
-            Summary = entity.Summary,
-            Findings = entity.Findings.Select(f => new RiskFinding
-            {
-                ClauseReference = f.ClauseReference,
-                Description = f.Description,
-                Level = f.Level,
-                Recommendation = f.Recommendation
-            }).ToList()
-        };
+        return MapEntity(entity);
     }
 
     public async Task<IReadOnlyCollection<PortalContractSummary>> ListContractsAsync()
     {
         var entities = await _db.Contracts
-            .OrderByDescending(c => c.CreatedAt).ToListAsync();
+            .Include(c => c.Findings)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync();
 
         return entities.Select(e => new PortalContractSummary
         {
@@ -170,16 +130,45 @@ public class PortalContractService : IPortalContractService
             FileName = e.FileName,
             BusinessOwner = e.BusinessOwner,
             Department = e.Department,
-            HighestRiskLevel = e.HighestRiskLevel,
-            CreatedAt = e.CreatedAt
+            Status = e.Status,
+            OverallRisk = e.HighestRiskLevel,
+            FindingsCount = e.Findings.Count,
+            SubmittedAt = e.CreatedAt
         }).ToList();
+    }
+
+    private async Task<PortalContractResult?> TryCoreApiAnalysisAsync(
+        string contractId, string fileName, string rawText)
+    {
+        var coreRequest = new
+        {
+            id = contractId,
+            title = fileName,
+            rawText,
+            sourceSystem = "Portal"
+        };
+
+        try
+        {
+            var response = await _coreClient.PostAsJsonAsync("/contracts/analyze", coreRequest);
+            response.EnsureSuccessStatusCode();
+            var coreResult = await response.Content.ReadFromJsonAsync<CoreContractAnalysisResult>();
+            if (coreResult is null) return null;
+
+            _logger.LogInformation("Core API analysis succeeded for {ContractId}", contractId);
+            return MapCoreResult(coreResult, fileName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Core API unavailable for {ContractId}, using local analyzer", contractId);
+            return null;
+        }
     }
 
     private async Task<string> DecodeDocumentAsync(string base64Content)
     {
         if (_documentAnalysisClient is null)
         {
-            _logger.LogWarning("DocumentAnalysisClient not configured, falling back to base64 decode");
             return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64Content));
         }
 
@@ -196,11 +185,49 @@ public class PortalContractService : IPortalContractService
         return text;
     }
 
-    private static PortalContractResult MapCoreResult(CoreContractAnalysisResult r) => new()
+    private static PortalContractResult MapCoreResult(CoreContractAnalysisResult r, string fileName)
     {
-        ContractId = r.ContractId,
-        Summary = r.Summary,
-        Findings = r.Findings.Select(f => new RiskFinding
+        var findings = r.Findings.Select(f => new RiskFinding
+        {
+            ClauseReference = f.ClauseReference,
+            Description = f.Description,
+            Level = f.Level,
+            Recommendation = f.Recommendation
+        }).ToList();
+
+        var overallRisk = findings
+            .Select(f => f.Level)
+            .DefaultIfEmpty("Low")
+            .OrderByDescending(l => l switch
+            {
+                "Critical" => 4,
+                "High" => 3,
+                "Medium" => 2,
+                _ => 1
+            })
+            .First();
+
+        return new PortalContractResult
+        {
+            ContractId = r.ContractId,
+            FileName = fileName,
+            Status = "Analyzed",
+            OverallRisk = overallRisk,
+            SubmittedAt = DateTime.UtcNow,
+            Summary = r.Summary,
+            Findings = findings
+        };
+    }
+
+    private static PortalContractResult MapEntity(PortalContractEntity entity) => new()
+    {
+        ContractId = entity.ContractId,
+        FileName = entity.FileName,
+        Status = entity.Status,
+        OverallRisk = entity.HighestRiskLevel,
+        SubmittedAt = entity.CreatedAt,
+        Summary = entity.Summary,
+        Findings = entity.Findings.Select(f => new RiskFinding
         {
             ClauseReference = f.ClauseReference,
             Description = f.Description,

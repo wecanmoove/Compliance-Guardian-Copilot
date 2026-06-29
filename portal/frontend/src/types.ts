@@ -1,6 +1,6 @@
 export interface RiskFinding {
-  clause: string;
-  riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
+  clauseReference: string;
+  level: 'Low' | 'Medium' | 'High' | 'Critical';
   description: string;
   recommendation: string;
 }
@@ -18,6 +18,8 @@ export interface ContractAnalysisResult {
 export interface ContractSummary {
   contractId: string;
   fileName: string;
+  businessOwner: string;
+  department: string;
   submittedAt: string;
   status: 'Pending' | 'Analyzed' | 'Failed';
   overallRisk: 'Low' | 'Medium' | 'High' | 'Critical';
@@ -26,6 +28,7 @@ export interface ContractSummary {
 
 export interface SubmitContractRequest {
   fileName: string;
-  fileContent: string; // base64
-  contentType: string;
+  base64Content: string;
+  businessOwner?: string;
+  department?: string;
 }

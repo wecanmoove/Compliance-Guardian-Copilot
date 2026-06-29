@@ -1,19 +1,29 @@
 # Run from repo root: docker-compose -f portal/deployment/docker/docker-compose.yml up --build
 
 services:
+  core-api:
+    build:
+      context: ../../..  # repo root
+      dockerfile: portal/deployment/docker/Dockerfile.core
+    ports:
+      - "5005:5005"
+    restart: unless-stopped
+
   portal-backend:
     build:
       context: ../../..  # repo root
       dockerfile: portal/deployment/docker/Dockerfile.backend
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - CoreApi__BaseUrl=https://localhost:5005
+      - CoreApi__BaseUrl=http://core-api:5005
       - ConnectionStrings__PortalDatabase=Server=db;Database=PortalDb;User Id=sa;Password=YourStrong@Password;
       - Auth__Authority=https://login.microsoftonline.com/YOUR_TENANT_ID/v2.0
       - Auth__Audience=YOUR_CLIENT_ID
     ports:
       - "5000:5000"
     depends_on:
+      core-api:
+        condition: service_started
       db:
         condition: service_healthy
     restart: unless-stopped

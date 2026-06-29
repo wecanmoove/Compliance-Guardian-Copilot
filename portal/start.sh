@@ -5,6 +5,8 @@
 set -e
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$ROOT_DIR/.." && pwd)"
+CORE_DIR="$REPO_ROOT/src/ComplianceGuardian"
 BACKEND_DIR="$ROOT_DIR/backend/src/Portal.Api"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 
@@ -26,6 +28,14 @@ fi
 echo "[Backend] Restoring NuGet packages..."
 (cd "$ROOT_DIR/backend/src" && dotnet restore Portal.sln)
 
+echo "[Core] Restoring NuGet packages..."
+(cd "$CORE_DIR" && dotnet restore)
+
+# Launch core engine in background
+echo "[Core] Starting ComplianceGuardian on http://localhost:5005 ..."
+(cd "$CORE_DIR" && dotnet run --urls http://localhost:5005) &
+CORE_PID=$!
+
 # Launch backend in background
 echo "[Backend] Starting Portal.Api on http://localhost:5000 ..."
 (cd "$BACKEND_DIR" && dotnet run --urls http://localhost:5000) &
@@ -41,9 +51,10 @@ echo "Portal is running:"
 echo "  Frontend : http://localhost:3000"
 echo "  Backend  : http://localhost:5000"
 echo "  Swagger  : http://localhost:5000/swagger"
+echo "  Core API : http://localhost:5005/swagger"
 echo ""
 echo "Press Ctrl+C to stop all services."
 
 # Wait and clean up on exit
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null; echo 'Stopped.'" EXIT
+trap "kill $CORE_PID $BACKEND_PID $FRONTEND_PID 2>/dev/null; echo 'Stopped.'" EXIT
 wait

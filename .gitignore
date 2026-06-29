@@ -1,0 +1,36 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/
+build/
+
+# Dependencies
+node_modules/
+
+# Local databases and secrets
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.env.*.local
+appsettings.*.local.json
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test results
+TestResults/
+coverage/
