@@ -1,0 +1,19 @@
+{% macro risk_badge(level) %}
+  {% set styles = {
+    'low':      'bg-emerald-100 text-emerald-800 ring-emerald-600/20',
+    'medium':   'bg-amber-100 text-amber-800 ring-amber-600/20',
+    'high':     'bg-orange-100 text-orange-800 ring-orange-600/20',
+    'critical': 'bg-rose-100 text-rose-800 ring-rose-600/20'
+  } %}
+  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset
+               {{ styles.get(level, 'bg-slate-100 text-slate-700 ring-slate-500/20') }}">
+    {{ level|upper }}
+  </span>
+{% endmacro %}
+
+{% macro score_bar(score) %}
+  {% set color = 'bg-emerald-500' if score < 30 else ('bg-amber-500' if score < 55 else ('bg-orange-500' if score < 80 else 'bg-rose-500')) %}
+  <div class="w-full bg-slate-200 rounded-full h-2">
+    <div class="{{ color }} h-2 rounded-full" style="width: {{ score }}%"></div>
+  </div>
+{% endmacro %}

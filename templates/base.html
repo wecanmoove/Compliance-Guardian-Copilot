@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { brand: { 600: '#1d4ed8', 700: '#1e40af', 800: '#1e3a8a' } } } }
+    }
+  </script>
+  <style>
+    [x-cloak]{display:none}
+    body{background:#f1f5f9}
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="w-64 shrink-0 bg-slate-900 text-slate-200 flex flex-col">
+      <div class="px-6 py-5 border-b border-slate-700/60">
+        <div class="flex items-center gap-2">
+          <div class="h-9 w-9 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold">CG</div>
+          <div>
+            <div class="font-semibold leading-tight text-white">Compliance</div>
+            <div class="text-xs text-slate-400 leading-tight">Guardian Copilot</div>
+          </div>
+        </div>
+      </div>
+      <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
+        {% set nav = [('dashboard','Dashboard','M3 12l9-9 9 9M5 10v10h14V10'),
+                      ('upload','Upload &amp; Analyze','M12 16V4m0 0L8 8m4-4l4 4M4 20h16'),
+                      ('documents','Documents','M7 3h7l5 5v13H7zM14 3v5h5')] %}
+        {% for key,label,_ in nav %}
+        <a href="{{ url_for(key) }}"
+           class="flex items-center gap-3 px-3 py-2 rounded-lg transition
+                  {{ 'bg-brand-600 text-white' if active==key else 'text-slate-300 hover:bg-slate-800' }}">
+          <span>{{ label|safe }}</span>
+        </a>
+        {% endfor %}
+      </nav>
+      <div class="px-4 py-4 border-t border-slate-700/60 text-xs text-slate-400">
+        {% if ai_enabled %}
+          <span class="inline-flex items-center gap-1 text-emerald-400">● AI analysis: ON</span>
+        {% else %}
+          <span class="inline-flex items-center gap-1 text-slate-500">● Rule-based mode</span>
+        {% endif %}
+        <div class="mt-1">Powered by Claude</div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col">
+      <header class="bg-white border-b border-slate-200 px-8 py-4">
+        <h1 class="text-lg font-semibold text-slate-900">{% block heading %}{{ app_name }}{% endblock %}</h1>
+        <p class="text-sm text-slate-500">{% block subheading %}AI-powered contract &amp; compliance risk intelligence{% endblock %}</p>
+      </header>
+
+      <div class="px-8 py-6 flex-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+          <div class="mb-4 rounded-lg px-4 py-3 text-sm
+                      {{ 'bg-emerald-50 text-emerald-800 border border-emerald-200' if category=='success'
+                         else 'bg-rose-50 text-rose-800 border border-rose-200' }}">
+            {{ message }}
+          </div>
+          {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+MASTER SERVICES AGREEMENT
+
+This Master Services Agreement ("Agreement") is entered into between Acme Corp
+("Client") and Globex Vendor LLC ("Vendor").
+
+1. SERVICES
+Vendor shall provide cloud data processing services to Client. Vendor will
+handle personal data of Client's customers in connection with the services.
+
+2. TERM AND RENEWAL
+This Agreement shall remain in effect for an initial term of twelve (12) months
+and shall be subject to automatic renewal for successive one-year periods unless
+either party provides notice.
+
+3. LIABILITY
+Vendor's liability under this Agreement shall be subject to unlimited liability
+for any breach of its data processing obligations. The Client agrees to
+indemnify and hold harmless the Vendor against all third-party claims.
+
+4. INTELLECTUAL PROPERTY
+Vendor grants Client a perpetual license to use the deliverables created under
+this Agreement.
+
+5. EXCLUSIVITY
+During the term, Client agrees to engage Vendor on an exclusive basis for all
+cloud services.
+
+6. CONFIDENTIALITY
+Each party shall keep confidential all proprietary information disclosed under
+this Agreement.
+
+7. GOVERNING LAW
+This Agreement shall be governed by the laws of the State of Delaware.
+
+8. DISPUTE RESOLUTION
+Any dispute arising under this Agreement shall be resolved by binding
+arbitration.
+
+9. WARRANTY
+The services are provided "as is" and Vendor disclaims all implied warranties.

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge, score_bar %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subheading %}Compliance overview across all analyzed documents{% endblock %}
+
+{% block content %}
+<!-- Stat cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Documents Analyzed</div>
+    <div class="mt-2 text-3xl font-bold text-slate-900">{{ stats.total }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Average Risk Score</div>
+    <div class="mt-2 text-3xl font-bold text-slate-900">{{ stats.avg_risk }}<span class="text-base font-medium text-slate-400">/100</span></div>
+    <div class="mt-3">{{ score_bar(stats.avg_risk) }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Critical Findings</div>
+    <div class="mt-2 text-3xl font-bold text-rose-600">{{ stats.critical }}</div>
+    <div class="text-xs text-slate-400 mt-1">{{ stats.high }} high-risk documents</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Avg Policy Compliance</div>
+    <div class="mt-2 text-3xl font-bold text-emerald-600">{{ stats.avg_compliance }}%</div>
+  </div>
+</div>
+
+<!-- Recent documents -->
+<div class="bg-white rounded-xl border border-slate-200">
+  <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+    <h2 class="font-semibold text-slate-900">Recent Documents</h2>
+    <a href="{{ url_for('upload') }}" class="text-sm font-medium text-brand-600 hover:text-brand-700">+ Analyze new document</a>
+  </div>
+
+  {% if recent %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500 border-b border-slate-100">
+      <tr>
+        <th class="px-6 py-3 font-medium">Document</th>
+        <th class="px-6 py-3 font-medium">Owner</th>
+        <th class="px-6 py-3 font-medium">Risk</th>
+        <th class="px-6 py-3 font-medium">Score</th>
+        <th class="px-6 py-3 font-medium">Compliance</th>
+        <th class="px-6 py-3 font-medium">Analyzed</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for d in recent %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-6 py-3">
+          <a href="{{ url_for('document_detail', doc_id=d.id) }}" class="font-medium text-brand-600 hover:underline">{{ d.file_name }}</a>
+        </td>
+        <td class="px-6 py-3 text-slate-600">{{ d.business_owner }}</td>
+        <td class="px-6 py-3">{{ risk_badge(d.overall_level) }}</td>
+        <td class="px-6 py-3 w-40">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-700 w-8">{{ d.risk_score }}</span>{{ score_bar(d.risk_score) }}
+          </div>
+        </td>
+        <td class="px-6 py-3 text-slate-600">{{ d.compliance_pct }}%</td>
+        <td class="px-6 py-3 text-slate-500">{{ d.created_at.strftime('%Y-%m-%d') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="px-6 py-12 text-center">
+    <p class="text-slate-500">No documents analyzed yet.</p>
+    <a href="{{ url_for('upload') }}" class="inline-block mt-3 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Upload your first contract</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
