@@ -1,4 +1,5 @@
 using Portal.Infrastructure;
+using Xunit;
 
 namespace Portal.Infrastructure.Tests;
 
