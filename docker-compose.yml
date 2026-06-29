@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  compliance-guardian:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: compliance-guardian-copilot
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - CLAUDE_MODEL=${CLAUDE_MODEL:-claude-haiku-4-5-20251001}
+      - DATABASE_URL=sqlite:///compliance_guardian.db
+    volumes:
+      - ./compliance_guardian.db:/app/compliance_guardian.db
+      - ./uploads:/app/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+# To run:
+#   docker-compose up -d
+#
+# To stop:
+#   docker-compose down
+#
+# To view logs:
+#   docker-compose logs -f compliance-guardian

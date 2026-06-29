@@ -1,7 +1,23 @@
+# Compliance Guardian Copilot — Python dependencies
+# Core web framework
 Flask==3.0.3
+Werkzeug==3.0.4
+
+# Database & ORM
 SQLAlchemy==2.0.36
+
+# Document parsing
 pypdf==5.1.0
 python-docx==1.1.2
+
+# Configuration management
 python-dotenv==1.0.1
+
+# Optional: AI-powered analysis (Claude API)
 anthropic==0.40.0
-Werkzeug==3.0.4
+
+# Development & optional utilities
+# Uncomment these for development:
+# black==24.1.1  # Code formatter
+# flake8==7.0.0  # Linter
+# pytest==7.4.3  # Testing
