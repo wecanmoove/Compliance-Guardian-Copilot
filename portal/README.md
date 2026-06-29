@@ -52,9 +52,10 @@ bash portal/start.sh
 
 This automatically:
 1. Installs frontend npm dependencies if missing
-2. Restores .NET NuGet packages via `Portal.sln`
-3. Starts the backend API on **http://localhost:5000**
-4. Starts the Vite dev server on **http://localhost:3000**
+2. Restores .NET NuGet packages for the portal API and core engine
+3. Starts the core analysis API on **http://localhost:5005**
+4. Starts the backend API on **http://localhost:5000**
+5. Starts the Vite dev server on **http://localhost:3000**
 
 ## Docker Compose (All Services)
 
@@ -68,6 +69,7 @@ docker-compose up --build
 | Frontend | http://localhost:3000 |
 | Backend API | http://localhost:5000 |
 | Swagger UI | http://localhost:5000/swagger |
+| Core API Swagger | http://localhost:5005/swagger |
 | SQL Server | localhost:1433 |
 
 ## Configuration
@@ -109,13 +111,20 @@ GitHub Actions workflow at `.github/workflows/ci.yml` runs on every push/PR to `
 
 ## API Endpoints
 
-All endpoints require `Authorization: Bearer <token>` with the `ComplianceUser` policy.
+In development mode, the portal API accepts any bearer token through the local dev auth handler. In production, configure Entra ID values under `Auth`.
 
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/portal/contracts/submit` | Upload contract file (base64) for analysis |
 | `GET` | `/portal/contracts` | List all submitted contracts |
 | `GET` | `/portal/contracts/{id}` | Get contract details + risk findings |
+
+The core analysis API is available separately for direct integrations:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/contracts/analyze` | Analyze raw contract text and return risk findings |
+| `GET` | `/health` | Core API health check |
 
 ## Risk Levels
 

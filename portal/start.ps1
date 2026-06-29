@@ -4,6 +4,8 @@
 $ErrorActionPreference = "Stop"
 
 $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot = Split-Path -Parent $RootDir
+$CoreDir = Join-Path $RepoRoot "src\ComplianceGuardian"
 $BackendDir = Join-Path $RootDir "backend\src\Portal.Api"
 $FrontendDir = Join-Path $RootDir "frontend"
 
@@ -37,6 +39,15 @@ Push-Location $SrcDir
 dotnet restore Portal.sln
 Pop-Location
 
+Write-Host "[Core] Restoring NuGet packages..." -ForegroundColor Yellow
+Push-Location $CoreDir
+dotnet restore
+Pop-Location
+
+# Launch core engine
+Write-Host "[Core] Starting ComplianceGuardian on http://localhost:5005 ..." -ForegroundColor Green
+$core = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$CoreDir'; dotnet run --urls http://localhost:5005" -PassThru
+
 # Launch backend
 Write-Host "[Backend] Starting Portal.Api on http://localhost:5000 ..." -ForegroundColor Green
 $backend = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$BackendDir'; dotnet run --urls http://localhost:5000" -PassThru
@@ -50,5 +61,6 @@ Write-Host "Portal is running:" -ForegroundColor Cyan
 Write-Host "  Frontend : http://localhost:3000"
 Write-Host "  Backend  : http://localhost:5000"
 Write-Host "  Swagger  : http://localhost:5000/swagger"
+Write-Host "  Core API : http://localhost:5005/swagger"
 Write-Host ""
 Write-Host "Close the opened PowerShell windows to stop the services."

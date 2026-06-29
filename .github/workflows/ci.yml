@@ -27,6 +27,20 @@ jobs:
       - name: Run tests
         run: dotnet test portal/backend/src/Portal.sln --no-build --configuration Release --verbosity normal
 
+  build-core-api:
+    name: Build Core Analysis API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build core API
+        run: dotnet build src/ComplianceGuardian/ComplianceGuardian.csproj --configuration Release
+
   build-frontend:
     name: Build React Frontend
     runs-on: ubuntu-latest

@@ -7,6 +7,7 @@ COPY portal/backend/src/Portal.sln ./
 COPY portal/backend/src/Portal.Api/Portal.Api.csproj ./Portal.Api/
 COPY portal/backend/src/Portal.Domain/Portal.Domain.csproj ./Portal.Domain/
 COPY portal/backend/src/Portal.Infrastructure/Portal.Infrastructure.csproj ./Portal.Infrastructure/
+COPY portal/backend/src/Portal.Infrastructure.Tests/Portal.Infrastructure.Tests.csproj ./Portal.Infrastructure.Tests/
 
 # Restore dependencies
 RUN dotnet restore Portal.sln

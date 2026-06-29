@@ -38,6 +38,8 @@ export default function ContractsListPage() {
         <thead>
           <tr style={{ background: '#f3f3f3' }}>
             <th style={th}>File</th>
+            <th style={th}>Owner</th>
+            <th style={th}>Department</th>
             <th style={th}>Submitted</th>
             <th style={th}>Status</th>
             <th style={th}>Overall Risk</th>
@@ -48,6 +50,8 @@ export default function ContractsListPage() {
           {contracts.map(c => (
             <tr key={c.contractId} style={{ borderBottom: '1px solid #eee' }}>
               <td style={td}>{c.fileName}</td>
+              <td style={td}>{c.businessOwner}</td>
+              <td style={td}>{c.department}</td>
               <td style={td}>{new Date(c.submittedAt).toLocaleString()}</td>
               <td style={td}>
                 <span style={{ background: statusBadge(c.status), color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem' }}>

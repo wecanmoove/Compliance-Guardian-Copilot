@@ -1,17 +1,17 @@
 import type { ContractAnalysisResult, ContractSummary, SubmitContractRequest } from './types';
 import { msalInstance, loginRequest } from './authConfig';
 
-// Fix: BASE_URL aligned with Vite proxy (/portal -> http://localhost:5000)
 const BASE_URL = '/portal';
+const isDev = import.meta.env.DEV;
+const hasMsalConfig = Boolean(import.meta.env.VITE_AZURE_CLIENT_ID);
 
-/**
- * Fix: Replace localStorage token stub with proper MSAL token acquisition.
- * Acquires a token silently first; falls back to redirect if needed.
- */
 async function getAuthToken(): Promise<string> {
+  if (isDev && !hasMsalConfig) {
+    return 'dev-token';
+  }
+
   const accounts = msalInstance.getAllAccounts();
   if (accounts.length === 0) {
-    // No active account - trigger redirect login
     await msalInstance.loginRedirect(loginRequest);
     return '';
   }
@@ -23,7 +23,6 @@ async function getAuthToken(): Promise<string> {
     });
     return response.accessToken;
   } catch {
-    // Silent acquisition failed - fall back to redirect
     await msalInstance.acquireTokenRedirect(loginRequest);
     return '';
   }

@@ -12,20 +12,22 @@ public class PortalContractUploadRequest
     [Required]
     public string Base64Content { get; set; } = default!;
 
-    [Required]
     [MaxLength(200)]
-    public string BusinessOwner { get; set; } = default!;
+    public string BusinessOwner { get; set; } = "Unassigned";
 
-    [Required]
     [MaxLength(200)]
-    public string Department { get; set; } = default!;
+    public string Department { get; set; } = "General";
 }
 
 // === Results ===
 public class PortalContractResult
 {
     public string ContractId { get; set; } = default!;
+    public string FileName { get; set; } = default!;
+    public string Status { get; set; } = "Analyzed";
+    public string OverallRisk { get; set; } = "Low";
     public string Summary { get; set; } = default!;
+    public DateTime SubmittedAt { get; set; }
     public List<RiskFinding> Findings { get; set; } = new();
 }
 
@@ -44,8 +46,10 @@ public class PortalContractSummary
     public string FileName { get; set; } = default!;
     public string BusinessOwner { get; set; } = default!;
     public string Department { get; set; } = default!;
-    public string HighestRiskLevel { get; set; } = default!;
-    public DateTime CreatedAt { get; set; }
+    public string Status { get; set; } = "Analyzed";
+    public string OverallRisk { get; set; } = default!;
+    public int FindingsCount { get; set; }
+    public DateTime SubmittedAt { get; set; }
 }
 
 // === Database Entities ===
@@ -68,11 +72,13 @@ public class PortalContractEntity
     [MaxLength(20)]
     public string HighestRiskLevel { get; set; } = default!;
 
+    [MaxLength(20)]
+    public string Status { get; set; } = "Analyzed";
+
     public string Summary { get; set; } = default!;
 
     public DateTime CreatedAt { get; set; }
 
-    // Navigation property for persisted findings
     public List<PortalRiskFindingEntity> Findings { get; set; } = new();
 }
 

@@ -1,0 +1,19 @@
+# Stage 1: Build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY src/ComplianceGuardian/ComplianceGuardian.csproj ./ComplianceGuardian/
+RUN dotnet restore ./ComplianceGuardian/ComplianceGuardian.csproj
+
+COPY src/ComplianceGuardian/ ./ComplianceGuardian/
+RUN dotnet publish ./ComplianceGuardian/ComplianceGuardian.csproj -c Release -o /app --no-restore
+
+# Stage 2: Runtime
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+COPY --from=build /app ./
+
+ENV ASPNETCORE_URLS=http://+:5005
+EXPOSE 5005
+
+ENTRYPOINT ["dotnet", "ComplianceGuardian.dll"]
