@@ -1,10 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Analytics · {{ app_name }}{% endblock %}
-{% block heading %}Analytics{% endblock %}
-{% block subheading %}Trends and distributions across your compliance portfolio{% endblock %}
+{% block title %}Risk Analytics · {{ app_name }}{% endblock %}
+{% block heading %}Risk Analytics{% endblock %}
+{% block subheading %}Trends, distributions and the severity-weighted risk exposure across your portfolio{% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+{% set band_color = {'Critical':'rose','Elevated':'orange','Moderate':'amber','Low':'emerald'}[a.exposure_band] %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+  <!-- Risk exposure index hero -->
+  <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 flex items-center gap-5">
+    <div class="relative h-24 w-24 shrink-0">
+      <svg viewBox="0 0 36 36" class="h-24 w-24 -rotate-90">
+        <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3.5"/>
+        <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-width="3.5"
+                stroke-linecap="round" class="text-{{ band_color }}-500"
+                stroke-dasharray="{{ a.exposure_index }} 100"/>
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center">
+        <span class="text-2xl font-bold text-slate-900">{{ a.exposure_index }}</span>
+        <span class="text-[10px] text-slate-400">/ 100</span>
+      </div>
+    </div>
+    <div>
+      <div class="text-sm text-slate-500">Risk Exposure Index</div>
+      <div class="text-xl font-bold text-{{ band_color }}-600">{{ a.exposure_band }}</div>
+      <p class="text-xs text-slate-400 mt-1 max-w-xs">Severity-weighted across {{ a.total_findings }} finding{{ '' if a.total_findings == 1 else 's' }} (critical×10, high×6, medium×3, low×1).</p>
+    </div>
+  </div>
   <div class="bg-white rounded-xl border border-slate-200 p-5">
     <div class="text-sm text-slate-500">Documents</div>
     <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.total_documents }}</div>
@@ -12,10 +33,6 @@
   <div class="bg-white rounded-xl border border-slate-200 p-5">
     <div class="text-sm text-slate-500">Total Findings</div>
     <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.total_findings }}</div>
-  </div>
-  <div class="bg-white rounded-xl border border-slate-200 p-5">
-    <div class="text-sm text-slate-500">Document Types</div>
-    <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.type_distribution|length }}</div>
   </div>
 </div>
 
