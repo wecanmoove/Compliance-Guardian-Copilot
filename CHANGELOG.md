@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.1] — 2026-06-30
+
+### Added
+- **Policy Library** page — a catalogue of 10 major regulatory & control
+  frameworks (GDPR, CCPA/CPRA, HIPAA, SOC 2, ISO 27001, PCI DSS, NIST CSF,
+  ISO 22301, NIST SP 800-34, SOX) with category/region/authority metadata,
+  core control domains, a mandatory-vs-voluntary split, category filtering, and
+  a mapping showing which internal policy clauses reinforce each framework.
+- **Risk Exposure Index** on the Risk Analytics page — a severity-weighted 0-100
+  score (critical×10, high×6, medium×3, low×1) with an SVG gauge and band
+  (Low / Moderate / Elevated / Critical).
+
+### Changed
+- Renamed sidebar entries for clarity: **Risk Findings**, **Risk Analytics**,
+  **Policy Coverage**, plus the new **Policy Library**.
+- Mirrored the Policy Library in the backend API (`GET /policy-library`,
+  `GET /policy-library/stats`).
+- Bumped application version to 1.3.1.
+
+---
+
+## [1.3.0] — 2026-06-30
+
+### Added
+- **Multi-dashboard architecture**: dedicated Risk Management, Compliance, and
+  Resilience dashboards alongside the Executive Overview.
+- **Business Impact Analysis (BIA, ISO 22301)** — process register with
+  RTO/RPO/MTPD, financial exposure, and MTPD-breach detection.
+- **Disaster Recovery (DRP, NIST SP 800-34)** — five DR strategies, an RTO/RPO
+  gap matrix, actual-vs-target meters, and test-result tracking.
+- **Six-domain resilience scoring** (adds BIA Coverage and DR Readiness).
+- **AI Copilot** page and optional **authentication** (login, register,
+  forgot/reset password).
+
+### Changed
+- Bumped application version to 1.3.0.
+
+---
+
 ## [1.2.0] — 2026-06-30
 
 ### Added

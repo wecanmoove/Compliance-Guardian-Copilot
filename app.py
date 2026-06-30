@@ -32,13 +32,19 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from compliance import parser, store
 from compliance.analyzer import analyze
 from compliance.copilot import answer as copilot_answer
-from compliance.policy import compare_to_policy, gap_summary, DEFAULT_POLICY
+from compliance.policy import (
+    compare_to_policy,
+    gap_summary,
+    DEFAULT_POLICY,
+    POLICY_LIBRARY,
+    library_stats,
+)
 from compliance.summary import build_summary
 
 load_dotenv()
 
 MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload cap
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-change-me")
@@ -312,6 +318,20 @@ def findings():
 @app.route("/analytics")
 def analytics():
     data = store.analytics()
+    # Severity-weighted risk-exposure index (0–100): each finding contributes
+    # weighted by severity, normalized against a worst-case all-critical baseline.
+    weights = {"critical": 10, "high": 6, "medium": 3, "low": 1}
+    by_level = data["findings_by_level"]
+    weighted = sum(weights[k] * by_level.get(k, 0) for k in weights)
+    total_findings = data["total_findings"]
+    exposure_index = int(round(100 * weighted / (10 * total_findings))) if total_findings else 0
+    data["exposure_index"] = exposure_index
+    data["exposure_band"] = (
+        "Critical" if exposure_index >= 70 else
+        "Elevated" if exposure_index >= 45 else
+        "Moderate" if exposure_index >= 20 else "Low"
+    )
+    data["weighted_score"] = weighted
     return render_template("analytics.html", a=data, active="analytics")
 
 
@@ -340,6 +360,26 @@ def policies():
         })
     return render_template("policies.html", coverage=coverage,
                            doc_count=len(docs), active="policies")
+
+
+# ── Policy Library (regulatory framework catalogue) ────────────────────────
+
+@app.route("/policy-library")
+def policy_library():
+    category = request.args.get("category", "").strip()
+    library = POLICY_LIBRARY
+    if category:
+        library = [fw for fw in library if fw.category.lower() == category.lower()]
+    # Map each requirement key to its human title for the "reinforced by" labels.
+    req_titles = {r.key: r.title for r in DEFAULT_POLICY}
+    return render_template(
+        "policy_library.html",
+        library=library,
+        stats=library_stats(),
+        req_titles=req_titles,
+        active_category=category,
+        active="policy_library",
+    )
 
 
 # ── Resilience scoring ─────────────────────────────────────────────────────
