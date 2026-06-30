@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Findings · {{ app_name }}{% endblock %}
+{% block heading %}Findings{% endblock %}
+{% block subheading %}Every risk finding detected across all analyzed documents{% endblock %}
+
+{% block content %}
+<!-- Severity summary cards -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Total Findings</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ breakdown.total }}</div>
+  </div>
+  {% for lvl, color in [('critical','text-rose-600'),('high','text-orange-600'),('medium','text-amber-600'),('low','text-emerald-600')] %}
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">{{ lvl|capitalize }}</div>
+    <div class="mt-1 text-3xl font-bold {{ color }}">{{ breakdown.by_level[lvl] }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Filter pills -->
+<div class="flex items-center gap-2 mb-4 text-sm">
+  <span class="text-slate-500">Filter:</span>
+  <a href="{{ url_for('findings') }}"
+     class="px-3 py-1 rounded-full border {{ 'bg-brand-600 text-white border-brand-600' if not active_level else 'border-slate-300 text-slate-600 hover:bg-slate-100' }}">All</a>
+  {% for lvl in ['critical','high','medium','low'] %}
+  <a href="{{ url_for('findings', level=lvl) }}"
+     class="px-3 py-1 rounded-full border {{ 'bg-brand-600 text-white border-brand-600' if active_level==lvl else 'border-slate-300 text-slate-600 hover:bg-slate-100' }}">{{ lvl|capitalize }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+  <!-- Findings table -->
+  <div class="lg:col-span-3 bg-white rounded-xl border border-slate-200">
+    {% if findings %}
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b border-slate-100">
+        <tr>
+          <th class="px-5 py-3 font-medium">Severity</th>
+          <th class="px-5 py-3 font-medium">Category</th>
+          <th class="px-5 py-3 font-medium">Finding</th>
+          <th class="px-5 py-3 font-medium">Document</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for f in findings %}
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="px-5 py-3">{{ risk_badge(f.level) }}</td>
+          <td class="px-5 py-3 text-slate-700 font-medium">{{ f.category }}</td>
+          <td class="px-5 py-3 text-slate-600">
+            {{ f.description }}
+            {% if f.recommendation %}<div class="text-xs text-slate-400 mt-1">→ {{ f.recommendation }}</div>{% endif %}
+          </td>
+          <td class="px-5 py-3">
+            <a href="{{ url_for('document_detail', doc_id=f.doc_id) }}" class="text-brand-600 hover:underline">{{ f.doc_name }}</a>
+            <div class="text-xs text-slate-400">{{ f.owner }}</div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-6 py-12 text-center text-slate-500">
+      No findings{{ ' at this severity' if active_level else '' }}. Upload and analyze a document to populate findings.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Category breakdown -->
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <h3 class="font-semibold text-slate-900 text-sm mb-3">By Category</h3>
+    {% if breakdown.by_category %}
+    <div class="space-y-3">
+      {% set maxc = breakdown.by_category.values()|list|max %}
+      {% for cat, n in breakdown.by_category.items() %}
+      <div>
+        <div class="flex justify-between text-xs text-slate-600 mb-1"><span>{{ cat }}</span><span>{{ n }}</span></div>
+        <div class="w-full bg-slate-200 rounded-full h-2">
+          <div class="bg-brand-600 h-2 rounded-full" style="width: {{ (100 * n / maxc)|round }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-slate-500">No data yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

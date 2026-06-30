@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Incident Tracking · {{ app_name }}{% endblock %}
+{% block heading %}Incident Tracking{% endblock %}
+{% block subheading %}Log and monitor compliance and operational incidents{% endblock %}
+
+{% macro status_badge(status) %}
+  {% set styles = {
+    'open':'bg-rose-100 text-rose-800','investigating':'bg-amber-100 text-amber-800',
+    'mitigated':'bg-sky-100 text-sky-800','resolved':'bg-emerald-100 text-emerald-800'} %}
+  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ styles.get(status,'bg-slate-100 text-slate-700') }}">{{ status|capitalize }}</span>
+{% endmacro %}
+
+{% block content %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Total</div><div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.total }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Open</div><div class="mt-1 text-3xl font-bold text-amber-600">{{ stats.open }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Open Critical</div><div class="mt-1 text-3xl font-bold text-rose-600">{{ stats.open_critical }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Resolved</div><div class="mt-1 text-3xl font-bold text-emerald-600">{{ stats.resolved }}</div></div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Incident list -->
+  <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200">
+    <div class="px-6 py-4 border-b border-slate-200"><h2 class="font-semibold text-slate-900">Incidents</h2></div>
+    {% if incidents %}
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b border-slate-100">
+        <tr><th class="px-5 py-3 font-medium">Incident</th><th class="px-5 py-3 font-medium">Severity</th><th class="px-5 py-3 font-medium">Status</th><th class="px-5 py-3 font-medium">Reported</th><th></th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for i in incidents %}
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="px-5 py-3">
+            <div class="font-medium text-slate-800">{{ i.title }}</div>
+            <div class="text-xs text-slate-400">{{ i.category }} · {{ i.reported_by }}</div>
+            {% if i.description %}<div class="text-xs text-slate-500 mt-1 max-w-md">{{ i.description }}</div>{% endif %}
+          </td>
+          <td class="px-5 py-3">{{ risk_badge(i.severity) }}</td>
+          <td class="px-5 py-3">{{ status_badge(i.status) }}</td>
+          <td class="px-5 py-3 text-slate-500 text-xs">{{ i.created_at.strftime('%Y-%m-%d') }}</td>
+          <td class="px-5 py-3 text-right">
+            <form method="POST" action="{{ url_for('delete_incident', inc_id=i.id) }}" onsubmit="return confirm('Delete this incident?')">
+              <button class="text-slate-400 hover:text-rose-600 text-xs">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-6 py-12 text-center text-slate-500">No incidents logged yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Log incident form -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Log an Incident</h3>
+    <form method="POST" action="{{ url_for('add_incident') }}" class="space-y-3 text-sm">
+      <div>
+        <label class="block text-slate-600 mb-1">Title</label>
+        <input name="title" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Category</label>
+        <select name="category" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          {% for c in ['Operational','Data Privacy','Contractual','Security','Financial','Regulatory'] %}<option>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">Severity</label>
+          <select name="severity" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for s in ['low','medium','high','critical'] %}<option value="{{ s }}" {{ 'selected' if s=='medium' }}>{{ s|capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Status</label>
+          <select name="status" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for s in ['open','investigating','mitigated','resolved'] %}<option value="{{ s }}">{{ s|capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Reported by</label>
+        <input name="reported_by" placeholder="Team or person" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Description</label>
+        <textarea name="description" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40"></textarea>
+      </div>
+      <button class="w-full rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Log Incident</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

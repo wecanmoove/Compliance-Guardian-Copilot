@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Business Impact Analysis · {{ app_name }}{% endblock %}
+{% block heading %}Business Impact Analysis (BIA){% endblock %}
+{% block subheading %}ISO 22301 — recovery objectives and financial exposure per critical process{% endblock %}
+
+{% macro mtpd_badge(rto, mtpd) %}
+  {% if rto <= mtpd %}
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800">Within MTPD</span>
+  {% else %}
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800">Breaches MTPD</span>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<!-- Summary cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Total Processes</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.total }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Critical Processes</div>
+    <div class="mt-1 text-3xl font-bold text-rose-600">{{ stats.critical }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Breaching MTPD</div>
+    <div class="mt-1 text-3xl font-bold text-orange-600">{{ stats.breaching_mtpd }}</div>
+    <div class="text-xs text-slate-400 mt-1">RTO exceeds tolerable disruption window</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Max Daily Exposure</div>
+    <div class="mt-1 text-2xl font-bold text-slate-900">${{ "{:,.0f}".format(stats.daily_exposure) }}</div>
+    <div class="text-xs text-slate-400 mt-1">Combined financial impact/day</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- BIA table -->
+  <div class="lg:col-span-2 space-y-4">
+    {% if processes %}
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200">
+        <h2 class="font-semibold text-slate-900">Process Register</h2>
+        <p class="text-xs text-slate-400 mt-0.5">RTO = Recovery Time Objective · RPO = Recovery Point Objective · MTPD = Max Tolerable Period of Disruption</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-left text-slate-500 border-b border-slate-100 bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 font-medium">Process</th>
+              <th class="px-4 py-3 font-medium">Dept</th>
+              <th class="px-4 py-3 font-medium">Criticality</th>
+              <th class="px-4 py-3 font-medium text-center">RTO</th>
+              <th class="px-4 py-3 font-medium text-center">RPO</th>
+              <th class="px-4 py-3 font-medium text-center">MTPD</th>
+              <th class="px-4 py-3 font-medium text-right">$/day</th>
+              <th class="px-4 py-3 font-medium">Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for p in processes %}
+            <tr class="hover:bg-slate-50 align-middle {% if p.rto_hours > p.mtpd_hours %}bg-rose-50/40{% endif %}">
+              <td class="px-4 py-3">
+                <div class="font-medium text-slate-800">{{ p.name }}</div>
+                {% if p.description %}<div class="text-xs text-slate-400 mt-0.5 max-w-xs truncate">{{ p.description }}</div>{% endif %}
+                {% if p.dependencies %}<div class="text-xs text-slate-400 mt-0.5">↳ {{ p.dependencies }}</div>{% endif %}
+              </td>
+              <td class="px-4 py-3 text-slate-600">{{ p.department }}</td>
+              <td class="px-4 py-3">{{ risk_badge(p.criticality) }}</td>
+              <td class="px-4 py-3 text-center font-mono font-medium {% if p.rto_hours > p.mtpd_hours %}text-rose-600{% else %}text-slate-700{% endif %}">{{ p.rto_hours }}h</td>
+              <td class="px-4 py-3 text-center font-mono text-slate-600">{{ p.rpo_hours }}h</td>
+              <td class="px-4 py-3 text-center font-mono text-slate-500">{{ p.mtpd_hours }}h</td>
+              <td class="px-4 py-3 text-right text-slate-600">${{ "{:,.0f}".format(p.financial_impact_per_day) }}</td>
+              <td class="px-4 py-3">{{ mtpd_badge(p.rto_hours, p.mtpd_hours) }}</td>
+              <td class="px-4 py-3">
+                <form method="POST" action="{{ url_for('delete_process', proc_id=p.id) }}" onsubmit="return confirm('Remove this process from the BIA?')">
+                  <button class="text-slate-400 hover:text-rose-600 text-xs">Remove</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RTO/RPO visual matrix -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6">
+      <h3 class="font-semibold text-slate-900 mb-1">RTO vs MTPD Gap</h3>
+      <p class="text-xs text-slate-400 mb-4">Red bar = RTO exceeds MTPD (recovery too slow). Green = within tolerance.</p>
+      <div class="space-y-3">
+        {% for p in processes|sort(attribute='rto_hours', reverse=True) %}
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-700 font-medium">{{ p.name }}</span>
+            <span class="{% if p.rto_hours > p.mtpd_hours %}text-rose-600 font-semibold{% else %}text-emerald-600{% endif %}">
+              RTO {{ p.rto_hours }}h / MTPD {{ p.mtpd_hours }}h
+            </span>
+          </div>
+          {% set maxh = [p.rto_hours, p.mtpd_hours]|max %}
+          <div class="relative h-4 bg-slate-100 rounded overflow-hidden">
+            <div class="absolute left-0 top-0 h-full rounded
+              {% if p.rto_hours > p.mtpd_hours %}bg-rose-400{% else %}bg-emerald-400{% endif %}"
+              style="width: {{ (100 * p.rto_hours / (maxh or 1))|round }}%"></div>
+            <div class="absolute left-0 top-0 h-full border-r-2 border-slate-600"
+              style="width: {{ (100 * p.mtpd_hours / (maxh or 1))|round }}%" title="MTPD limit"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-xs text-slate-400 mt-3">Vertical line = MTPD limit. Bar should not exceed the line.</p>
+    </div>
+
+    {% else %}
+    <div class="bg-white rounded-xl border border-slate-200 px-6 py-12 text-center text-slate-500">
+      No business processes registered yet. Add your first critical process using the form.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Add process form -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6 self-start">
+    <h3 class="font-semibold text-slate-900 mb-4">Register Process</h3>
+    <form method="POST" action="{{ url_for('add_process') }}" class="space-y-3 text-sm">
+      <div>
+        <label class="block text-slate-600 mb-1">Process name <span class="text-rose-500">*</span></label>
+        <input name="name" required placeholder="e.g. Online Payments" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Department</label>
+        <input name="department" placeholder="Finance, Operations…" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Criticality</label>
+        <select name="criticality" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          {% for s in ['low','medium','high','critical'] %}<option value="{{ s }}" {{ 'selected' if s=='high' }}>{{ s|capitalize }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-slate-600 mb-1">RTO (h)</label>
+          <input name="rto_hours" type="number" min="0" value="8" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">RPO (h)</label>
+          <input name="rpo_hours" type="number" min="0" value="1" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">MTPD (h)</label>
+          <input name="mtpd_hours" type="number" min="0" value="24" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+        </div>
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Financial impact ($/day)</label>
+        <input name="financial_impact_per_day" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Dependencies</label>
+        <input name="dependencies" placeholder="Systems, vendors, people…" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Description</label>
+        <textarea name="description" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40"></textarea>
+      </div>
+      <button class="w-full rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Add to BIA</button>
+    </form>
+    <div class="mt-4 p-3 bg-slate-50 rounded-lg text-xs text-slate-500 space-y-1">
+      <p><strong>RTO</strong> — how quickly the process must be restored after a disruption.</p>
+      <p><strong>RPO</strong> — maximum acceptable data loss (age of last valid backup).</p>
+      <p><strong>MTPD</strong> — longest the process can be down before irreversible harm.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] — 2026-06-30
+
+### Added
+- **Full left-menu navigation** mirroring the Compliance DataGuard app, grouped
+  into Overview, Documents, Governance, and Resilience sections.
+- **Copilot** page — interactive AI chat assistant (Claude API, with a rule-based
+  fallback) that can be grounded in a selected document's analysis.
+- **Findings** page — every risk finding aggregated across all documents, with
+  severity filters and a category breakdown.
+- **Analytics** page — risk distribution, findings by category, documents by
+  type, and a monthly volume/average-risk timeline.
+- **Policies** page — the organizational policy framework with per-requirement
+  coverage across analyzed documents.
+- **Resilience Scoring** page — composite 0-100 resilience score across four
+  domains (Regulatory Compliance, Risk Exposure, Incident Response, Operational
+  Continuity) with an SVG gauge.
+- **Incident Tracking** page — log, list, and delete compliance/operational
+  incidents with severity and status.
+- **Business Continuity** page — manage continuity plans with RTO/RPO targets,
+  criticality, status, and "mark tested" tracking.
+- New `Incident` and `ContinuityPlan` models plus analytics/resilience
+  aggregation functions in the data store, with seed data on first run.
+
+### Changed
+- Sidebar now shows the running app version and AI-mode status.
+- Bumped application version to 1.2.0.
+
+---
+
 ## [1.0.0] — 2026-06-29
 
 ### Added
@@ -36,17 +65,11 @@ All notable changes to this project will be documented in this file.
 
 ## Future Versions
 
-### [1.1.0] — Planned
-- [ ] User authentication
-- [ ] Multi-tenant support (per-organization policies)
+### [1.3.0] — Planned
+- [ ] User authentication and multi-tenant (per-organization) policies
 - [ ] Bulk upload and batch analysis
-- [ ] Advanced search and filtering
-
-### [1.2.0] — Planned
 - [ ] Email alerts for critical findings
-- [ ] Integration with SharePoint/OneDrive
-- [ ] REST API for third-party integrations
-- [ ] Custom workflow automation
+- [ ] SharePoint/OneDrive integration
 
 ### [2.0.0] — Long-term
 - [ ] PostgreSQL support

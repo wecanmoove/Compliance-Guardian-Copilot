@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "compliance-guardian-copilot"
-version = "1.0.0"
+version = "1.2.0"
 description = "AI-Powered Contract & Compliance Risk Intelligence — Flask web app for analyzing contracts, policies, and regulatory documents"
 readme = "README.md"
 license = { text = "MIT" }

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Business Continuity · {{ app_name }}{% endblock %}
+{% block heading %}Business Continuity{% endblock %}
+{% block subheading %}Disaster recovery and continuity plans with RTO / RPO targets{% endblock %}
+
+{% macro plan_status(status) %}
+  {% set styles = {'draft':'bg-slate-100 text-slate-700','active':'bg-emerald-100 text-emerald-800','under_review':'bg-amber-100 text-amber-800'} %}
+  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ styles.get(status,'bg-slate-100 text-slate-700') }}">{{ status.replace('_',' ')|capitalize }}</span>
+{% endmacro %}
+
+{% block content %}
+<div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Total Plans</div><div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.total }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Active</div><div class="mt-1 text-3xl font-bold text-emerald-600">{{ stats.active }}</div></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="text-sm text-slate-500">Tested</div><div class="mt-1 text-3xl font-bold text-sky-600">{{ stats.tested }}</div></div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Plans -->
+  <div class="lg:col-span-2 space-y-4">
+    {% if plans %}
+    {% for p in plans %}
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h3 class="font-semibold text-slate-900">{{ p.name }}</h3>
+            {{ plan_status(p.status) }}
+            {{ risk_badge(p.criticality) }}
+          </div>
+          <p class="text-sm text-slate-600 mt-1">{{ p.description }}</p>
+          <div class="flex flex-wrap gap-4 mt-3 text-xs text-slate-500">
+            <span>Owner: <strong class="text-slate-700">{{ p.owner }}</strong></span>
+            <span>RTO: <strong class="text-slate-700">{{ p.rto_hours }}h</strong></span>
+            <span>RPO: <strong class="text-slate-700">{{ p.rpo_hours }}h</strong></span>
+            <span>Last tested:
+              {% if p.last_tested %}<strong class="text-emerald-600">{{ p.last_tested.strftime('%Y-%m-%d') }}</strong>
+              {% else %}<strong class="text-rose-600">Never</strong>{% endif %}
+            </span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+          <form method="POST" action="{{ url_for('test_plan', plan_id=p.id) }}">
+            <button class="w-full rounded-lg border border-brand-600 text-brand-600 px-3 py-1.5 text-xs font-medium hover:bg-brand-50">Mark Tested</button>
+          </form>
+          <form method="POST" action="{{ url_for('delete_plan', plan_id=p.id) }}" onsubmit="return confirm('Delete this plan?')">
+            <button class="w-full text-slate-400 hover:text-rose-600 text-xs">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="bg-white rounded-xl border border-slate-200 px-6 py-12 text-center text-slate-500">No continuity plans yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- New plan form -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">New Continuity Plan</h3>
+    <form method="POST" action="{{ url_for('add_plan') }}" class="space-y-3 text-sm">
+      <div>
+        <label class="block text-slate-600 mb-1">Plan name</label>
+        <input name="name" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Owner</label>
+        <input name="owner" placeholder="Team or person" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">Criticality</label>
+          <select name="criticality" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for s in ['low','medium','high','critical'] %}<option value="{{ s }}" {{ 'selected' if s=='medium' }}>{{ s|capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Status</label>
+          <select name="status" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for s in ['draft','active','under_review'] %}<option value="{{ s }}">{{ s.replace('_',' ')|capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">RTO (hours)</label>
+          <input name="rto_hours" type="number" min="0" value="24" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">RPO (hours)</label>
+          <input name="rpo_hours" type="number" min="0" value="4" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Description</label>
+        <textarea name="description" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40"></textarea>
+      </div>
+      <button class="w-full rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Create Plan</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

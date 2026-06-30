@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Resilience Scoring · {{ app_name }}{% endblock %}
+{% block heading %}Resilience Scoring{% endblock %}
+{% block subheading %}A composite view of organizational compliance resilience{% endblock %}
+
+{% macro band_color(band) %}{{ {'Strong':'text-emerald-600','Moderate':'text-amber-600','Developing':'text-orange-600','At Risk':'text-rose-600'}.get(band,'text-slate-600') }}{% endmacro %}
+{% macro band_bar(band) %}{{ {'Strong':'bg-emerald-500','Moderate':'bg-amber-500','Developing':'bg-orange-500','At Risk':'bg-rose-500'}.get(band,'bg-slate-400') }}{% endmacro %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- Overall gauge -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-col items-center justify-center text-center">
+    {% set circ = 2 * 3.14159 * 52 %}
+    <svg viewBox="0 0 120 120" class="h-44 w-44 -rotate-90">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"
+              class="{{ band_color(r.band) }}"
+              stroke-dasharray="{{ circ }}"
+              stroke-dashoffset="{{ circ * (1 - r.overall / 100) }}"/>
+    </svg>
+    <div class="-mt-28 mb-12">
+      <div class="text-4xl font-bold text-slate-900">{{ r.overall }}</div>
+      <div class="text-sm {{ band_color(r.band) }} font-medium">{{ r.band }}</div>
+    </div>
+    <div class="text-sm text-slate-500">Overall Resilience Score</div>
+  </div>
+
+  <!-- Domain breakdown -->
+  <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Resilience Domains</h3>
+    <div class="space-y-5">
+      {% for d in r.domains %}
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <span class="text-sm font-medium text-slate-700">{{ d.name }}</span>
+          <span class="text-sm font-bold {{ band_color(d.band) }}">{{ d.score }} · {{ d.band }}</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5">
+          <div class="{{ band_bar(d.band) }} h-2.5 rounded-full" style="width: {{ d.score }}%"></div>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">{{ d.detail }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 p-6">
+  <h3 class="font-semibold text-slate-900 mb-2">How to improve</h3>
+  <ul class="text-sm text-slate-600 space-y-1.5 list-disc pl-5">
+    <li>Raise <strong>Regulatory Compliance</strong> by closing policy gaps on analyzed documents.</li>
+    <li>Lower <strong>Risk Exposure</strong> by renegotiating high and critical risk clauses.</li>
+    <li>Strengthen <strong>Incident Response</strong> by resolving open incidents — especially critical ones.</li>
+    <li>Improve <strong>Operational Continuity</strong> by activating and regularly testing continuity plans.</li>
+  </ul>
+</div>
+{% endblock %}

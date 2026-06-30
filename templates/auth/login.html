@@ -1,0 +1,25 @@
+{% extends "auth/_auth_base.html" %}
+{% block title %}Sign in · {{ app_name }}{% endblock %}
+{% block card %}
+<h1 class="text-xl font-bold text-slate-900 mb-1">Welcome back</h1>
+<p class="text-sm text-slate-500 mb-6">Sign in to your Compliance Guardian workspace.</p>
+<form method="POST" action="{{ url_for('login') }}" class="space-y-4">
+  <div>
+    <label class="block text-sm text-slate-600 mb-1">Email</label>
+    <input name="email" type="email" required autofocus
+           class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+           placeholder="you@company.com">
+  </div>
+  <div>
+    <div class="flex items-center justify-between mb-1">
+      <label class="block text-sm text-slate-600">Password</label>
+      <a href="{{ url_for('forgot_password') }}" class="text-xs text-brand-600 hover:underline">Forgot?</a>
+    </div>
+    <input name="password" type="password" required
+           class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+           placeholder="••••••••">
+  </div>
+  <button class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Sign in</button>
+</form>
+{% endblock %}
+{% block footer %}No account? <a href="{{ url_for('register') }}" class="text-brand-400 hover:underline">Create one</a>{% endblock %}

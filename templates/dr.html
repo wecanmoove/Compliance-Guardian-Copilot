@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Disaster Recovery · {{ app_name }}{% endblock %}
+{% block heading %}Disaster Recovery Plans (DRP){% endblock %}
+{% block subheading %}NIST SP 800-34 — IT system recovery strategies, RTO/RPO targets, and test results{% endblock %}
+
+{% macro result_badge(r) %}
+  {% set s = {'passed':'bg-emerald-100 text-emerald-800','failed':'bg-rose-100 text-rose-800','partial':'bg-amber-100 text-amber-800','untested':'bg-slate-100 text-slate-500'} %}
+  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ s.get(r,'bg-slate-100 text-slate-500') }}">{{ r|capitalize }}</span>
+{% endmacro %}
+
+{% macro strategy_pill(key, all_strats) %}
+  {% for k, label in all_strats %}{% if k == key %}
+    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-800">{{ label }}</span>
+  {% endif %}{% endfor %}
+{% endmacro %}
+
+{% block content %}
+<!-- Summary cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Total DR Plans</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.total }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Meeting Targets</div>
+    <div class="mt-1 text-3xl font-bold text-emerald-600">{{ stats.meeting_targets }}</div>
+    <div class="text-xs text-slate-400 mt-1">RTO &amp; RPO within target</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">At Risk</div>
+    <div class="mt-1 text-3xl font-bold text-rose-600">{{ stats.at_risk }}</div>
+    <div class="text-xs text-slate-400 mt-1">Target RTO or RPO breached</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Never Tested</div>
+    <div class="mt-1 text-3xl font-bold text-amber-600">{{ stats.untested }}</div>
+  </div>
+</div>
+
+<!-- RTO/RPO gap table -->
+{% if gaps %}
+<div class="bg-white rounded-xl border border-slate-200 mb-6">
+  <div class="px-6 py-4 border-b border-slate-200">
+    <h2 class="font-semibold text-slate-900">RTO / RPO Gap Analysis</h2>
+    <p class="text-xs text-slate-400 mt-0.5">Positive gap = actual exceeds target (bad). Negative = beating the target.</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b border-slate-100 bg-slate-50">
+        <tr>
+          <th class="px-5 py-3 font-medium">System</th>
+          <th class="px-5 py-3 font-medium">Tier</th>
+          <th class="px-5 py-3 font-medium text-center">Target RTO</th>
+          <th class="px-5 py-3 font-medium text-center">Actual RTO</th>
+          <th class="px-5 py-3 font-medium text-center">RTO Gap</th>
+          <th class="px-5 py-3 font-medium text-center">Target RPO</th>
+          <th class="px-5 py-3 font-medium text-center">Actual RPO</th>
+          <th class="px-5 py-3 font-medium text-center">RPO Gap</th>
+          <th class="px-5 py-3 font-medium">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for g in gaps %}
+        <tr class="hover:bg-slate-50 {% if not g.meets %}bg-rose-50/30{% endif %}">
+          <td class="px-5 py-3 font-medium text-slate-800">{{ g.system_name }}</td>
+          <td class="px-5 py-3">{{ risk_badge(g.tier) }}</td>
+          <td class="px-5 py-3 text-center font-mono text-slate-600">{{ g.target_rto }}h</td>
+          <td class="px-5 py-3 text-center font-mono {% if g.rto_gap > 0 %}text-rose-600 font-semibold{% else %}text-emerald-600{% endif %}">{{ g.actual_rto }}h</td>
+          <td class="px-5 py-3 text-center">
+            {% if g.rto_gap > 0 %}
+              <span class="text-rose-600 font-semibold">+{{ g.rto_gap }}h</span>
+            {% elif g.rto_gap < 0 %}
+              <span class="text-emerald-600">{{ g.rto_gap }}h</span>
+            {% else %}
+              <span class="text-slate-400">0</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-center font-mono text-slate-600">{{ g.target_rpo }}h</td>
+          <td class="px-5 py-3 text-center font-mono {% if g.rpo_gap > 0 %}text-rose-600 font-semibold{% else %}text-emerald-600{% endif %}">{{ g.actual_rpo }}h</td>
+          <td class="px-5 py-3 text-center">
+            {% if g.rpo_gap > 0 %}
+              <span class="text-rose-600 font-semibold">+{{ g.rpo_gap }}h</span>
+            {% elif g.rpo_gap < 0 %}
+              <span class="text-emerald-600">{{ g.rpo_gap }}h</span>
+            {% else %}
+              <span class="text-slate-400">0</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3">
+            {% if g.meets %}
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800">On Target</span>
+            {% else %}
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-rose-100 text-rose-800">At Risk</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Plan cards -->
+  <div class="lg:col-span-2 space-y-4">
+    {% if plans %}
+    {% for p in plans %}
+    <div class="bg-white rounded-xl border border-slate-200 p-5 {% if not (p.actual_rto_hours <= p.target_rto_hours and p.actual_rpo_hours <= p.target_rpo_hours) %}border-l-4 border-l-rose-400{% else %}border-l-4 border-l-emerald-400{% endif %}">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <h3 class="font-semibold text-slate-900">{{ p.system_name }}</h3>
+            {{ risk_badge(p.tier) }}
+            {{ strategy_pill(p.strategy, strategies) }}
+            {{ result_badge(p.last_test_result) }}
+          </div>
+          {% if p.description %}<p class="text-sm text-slate-600 mb-3">{{ p.description }}</p>{% endif %}
+
+          <!-- RTO/RPO meters -->
+          <div class="grid grid-cols-2 gap-4 mt-3">
+            <div>
+              <div class="flex justify-between text-xs text-slate-500 mb-1">
+                <span>RTO: target {{ p.target_rto_hours }}h → actual {{ p.actual_rto_hours }}h</span>
+                {% if p.actual_rto_hours > p.target_rto_hours %}<span class="text-rose-600 font-semibold">+{{ p.actual_rto_hours - p.target_rto_hours }}h over</span>{% endif %}
+              </div>
+              {% set rto_pct = (100 * p.actual_rto_hours / ([p.target_rto_hours, p.actual_rto_hours]|max or 1))|round %}
+              <div class="relative h-3 bg-slate-100 rounded overflow-hidden">
+                <div class="absolute left-0 h-full rounded {% if p.actual_rto_hours > p.target_rto_hours %}bg-rose-400{% else %}bg-emerald-400{% endif %}"
+                     style="width: {{ rto_pct }}%"></div>
+                <div class="absolute left-0 h-full border-r-2 border-slate-600 opacity-50"
+                     style="width: {{ (100 * p.target_rto_hours / ([p.target_rto_hours, p.actual_rto_hours]|max or 1))|round }}%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-500 mb-1">
+                <span>RPO: target {{ p.target_rpo_hours }}h → actual {{ p.actual_rpo_hours }}h</span>
+                {% if p.actual_rpo_hours > p.target_rpo_hours %}<span class="text-rose-600 font-semibold">+{{ p.actual_rpo_hours - p.target_rpo_hours }}h over</span>{% endif %}
+              </div>
+              {% set rpo_pct = (100 * p.actual_rpo_hours / ([p.target_rpo_hours, p.actual_rpo_hours]|max or 1))|round %}
+              <div class="relative h-3 bg-slate-100 rounded overflow-hidden">
+                <div class="absolute left-0 h-full rounded {% if p.actual_rpo_hours > p.target_rpo_hours %}bg-rose-400{% else %}bg-emerald-400{% endif %}"
+                     style="width: {{ rpo_pct }}%"></div>
+                <div class="absolute left-0 h-full border-r-2 border-slate-600 opacity-50"
+                     style="width: {{ (100 * p.target_rpo_hours / ([p.target_rpo_hours, p.actual_rpo_hours]|max or 1))|round }}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-4 mt-3 text-xs text-slate-500">
+            <span>Owner: <strong class="text-slate-700">{{ p.owner }}</strong></span>
+            <span>Last tested:
+              {% if p.last_tested %}<strong>{{ p.last_tested.strftime('%Y-%m-%d') }}</strong>
+              {% else %}<strong class="text-rose-600">Never</strong>{% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 shrink-0">
+          <!-- Record test -->
+          <form method="POST" action="{{ url_for('test_dr', plan_id=p.id) }}" class="flex gap-1">
+            <select name="result" class="border border-slate-300 rounded text-xs px-1.5 py-1.5 bg-white">
+              <option value="passed">Passed</option>
+              <option value="partial">Partial</option>
+              <option value="failed">Failed</option>
+            </select>
+            <button class="rounded border border-brand-600 text-brand-600 px-2 py-1.5 text-xs font-medium hover:bg-brand-50">Test</button>
+          </form>
+          <form method="POST" action="{{ url_for('delete_dr', plan_id=p.id) }}" onsubmit="return confirm('Delete this DR plan?')">
+            <button class="w-full text-slate-400 hover:text-rose-600 text-xs">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="bg-white rounded-xl border border-slate-200 px-6 py-12 text-center text-slate-500">No DR plans yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Add DR plan form -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6 self-start">
+    <h3 class="font-semibold text-slate-900 mb-4">New DR Plan</h3>
+    <form method="POST" action="{{ url_for('add_dr') }}" class="space-y-3 text-sm">
+      <div>
+        <label class="block text-slate-600 mb-1">System name <span class="text-rose-500">*</span></label>
+        <input name="system_name" required placeholder="e.g. Core Banking Platform" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Owner</label>
+        <input name="owner" placeholder="Team or person" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">Tier</label>
+          <select name="tier" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for s in ['low','medium','high','critical'] %}<option value="{{ s }}" {{ 'selected' if s=='high' }}>{{ s|capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Strategy</label>
+          <select name="strategy" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for k, label in strategies %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">Target RTO (h)</label>
+          <input name="target_rto_hours" type="number" min="0" value="4" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Target RPO (h)</label>
+          <input name="target_rpo_hours" type="number" min="0" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-slate-600 mb-1">Actual RTO (h)</label>
+          <input name="actual_rto_hours" type="number" min="0" value="4" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Actual RPO (h)</label>
+          <input name="actual_rpo_hours" type="number" min="0" value="1" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+      </div>
+      <div>
+        <label class="block text-slate-600 mb-1">Description</label>
+        <textarea name="description" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-600/40"></textarea>
+      </div>
+      <button class="w-full rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Create DR Plan</button>
+    </form>
+
+    <div class="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500 space-y-1">
+      <p class="font-semibold text-slate-600">Recovery Strategies (weakest → strongest)</p>
+      {% for k, label in strategies %}
+      <p>{{ loop.index }}. <strong>{{ label }}</strong></p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

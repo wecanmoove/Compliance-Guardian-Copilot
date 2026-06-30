@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Analytics · {{ app_name }}{% endblock %}
+{% block heading %}Analytics{% endblock %}
+{% block subheading %}Trends and distributions across your compliance portfolio{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Documents</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.total_documents }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Total Findings</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.total_findings }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Document Types</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ a.type_distribution|length }}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Risk distribution -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Risk Distribution</h3>
+    {% set colors = {'low':'bg-emerald-500','medium':'bg-amber-500','high':'bg-orange-500','critical':'bg-rose-500'} %}
+    {% set rmax = a.risk_distribution.values()|list|max or 1 %}
+    <div class="space-y-3">
+      {% for lvl in ['critical','high','medium','low'] %}
+      <div>
+        <div class="flex justify-between text-sm text-slate-600 mb-1"><span>{{ lvl|capitalize }}</span><span>{{ a.risk_distribution[lvl] }}</span></div>
+        <div class="w-full bg-slate-100 rounded-full h-3">
+          <div class="{{ colors[lvl] }} h-3 rounded-full" style="width: {{ (100 * a.risk_distribution[lvl] / rmax)|round }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Findings by category -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Findings by Category</h3>
+    {% if a.findings_by_category %}
+    {% set cmax = a.findings_by_category.values()|list|max or 1 %}
+    <div class="space-y-3">
+      {% for cat, n in a.findings_by_category.items() %}
+      <div>
+        <div class="flex justify-between text-sm text-slate-600 mb-1"><span>{{ cat }}</span><span>{{ n }}</span></div>
+        <div class="w-full bg-slate-100 rounded-full h-3">
+          <div class="bg-brand-600 h-3 rounded-full" style="width: {{ (100 * n / cmax)|round }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="text-sm text-slate-500">No findings yet.</p>{% endif %}
+  </div>
+
+  <!-- Documents by type -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Documents by Type</h3>
+    {% if a.type_distribution %}
+    {% set tmax = a.type_distribution.values()|list|max or 1 %}
+    <div class="space-y-3">
+      {% for t, n in a.type_distribution.items() %}
+      <div>
+        <div class="flex justify-between text-sm text-slate-600 mb-1"><span>{{ t }}</span><span>{{ n }}</span></div>
+        <div class="w-full bg-slate-100 rounded-full h-3">
+          <div class="bg-indigo-500 h-3 rounded-full" style="width: {{ (100 * n / tmax)|round }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="text-sm text-slate-500">No documents yet.</p>{% endif %}
+  </div>
+
+  <!-- Monthly timeline -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Volume & Avg Risk by Month</h3>
+    {% if a.timeline %}
+    {% set vmax = a.timeline|map(attribute='count')|list|max or 1 %}
+    <div class="flex items-end gap-3 h-40">
+      {% for t in a.timeline %}
+      <div class="flex-1 flex flex-col items-center justify-end">
+        <span class="text-xs text-slate-500 mb-1">{{ t.count }}</span>
+        <div class="w-full bg-brand-500 rounded-t" style="height: {{ (100 * t.count / vmax)|round }}%" title="Avg risk {{ t.avg_risk }}"></div>
+        <span class="text-[10px] text-slate-400 mt-1">{{ t.month[5:] }}/{{ t.month[2:4] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-slate-400 mt-3">Bar height = documents analyzed; hover for average risk score.</p>
+    {% else %}<p class="text-sm text-slate-500">No timeline data yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

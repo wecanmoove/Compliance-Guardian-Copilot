@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Resilience Dashboard · {{ app_name }}{% endblock %}
+{% block heading %}Resilience Dashboard{% endblock %}
+{% block subheading %}BCM · BIA · DRP · RTO/RPO · Incidents · Continuity — full resilience posture{% endblock %}
+
+{% macro band_color(b) %}{{ {'Strong':'text-emerald-600','Moderate':'text-amber-600','Developing':'text-orange-600','At Risk':'text-rose-600'}.get(b,'text-slate-600') }}{% endmacro %}
+{% macro band_bg(b) %}{{ {'Strong':'bg-emerald-500','Moderate':'bg-amber-500','Developing':'bg-orange-500','At Risk':'bg-rose-500'}.get(b,'bg-slate-400') }}{% endmacro %}
+
+{% block content %}
+<!-- Overall score + 6 domain scores -->
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+  <!-- Overall gauge -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-col items-center justify-center text-center">
+    {% set circ = 2 * 3.14159 * 44 %}
+    <svg viewBox="0 0 100 100" class="h-32 w-32 -rotate-90">
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+      <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="10"
+              stroke-linecap="round" class="{{ band_color(r.band) }}"
+              stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ circ * (1 - r.overall / 100) }}"/>
+    </svg>
+    <div class="-mt-24 mb-10">
+      <div class="text-4xl font-bold text-slate-900">{{ r.overall }}</div>
+      <div class="text-sm font-semibold {{ band_color(r.band) }}">{{ r.band }}</div>
+    </div>
+    <div class="text-xs text-slate-500">Overall Resilience</div>
+  </div>
+
+  <!-- 6 domain mini-cards -->
+  <div class="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+    {% for d in r.domains %}
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="text-xs text-slate-500 mb-1 truncate">{{ d.name }}</div>
+      <div class="text-2xl font-bold {{ band_color(d.band) }}">{{ d.score }}</div>
+      <div class="mt-2 w-full bg-slate-100 rounded-full h-2">
+        <div class="{{ band_bg(d.band) }} h-2 rounded-full" style="width:{{ d.score }}%"></div>
+      </div>
+      <div class="text-xs {{ band_color(d.band) }} font-medium mt-1">{{ d.band }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- BIA summary -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-slate-900">Business Impact Analysis</h3>
+      <a href="{{ url_for('bia') }}" class="text-xs text-brand-600 hover:underline">Manage →</a>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-slate-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-slate-900">{{ bia.total }}</div>
+        <div class="text-xs text-slate-500">Processes</div>
+      </div>
+      <div class="bg-rose-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-rose-600">{{ bia.breaching_mtpd }}</div>
+        <div class="text-xs text-slate-500">Breach MTPD</div>
+      </div>
+      <div class="bg-orange-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-orange-600">{{ bia.critical }}</div>
+        <div class="text-xs text-slate-500">Critical</div>
+      </div>
+      <div class="bg-slate-50 rounded-lg p-3 text-center">
+        <div class="text-lg font-bold text-slate-900">${{ "{:,.0f}".format(bia.daily_exposure) }}</div>
+        <div class="text-xs text-slate-500">Max $/day</div>
+      </div>
+    </div>
+    {% if processes %}
+    <div class="border-t border-slate-100 pt-3 space-y-2">
+      {% for p in processes[:4] %}
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-700 truncate">{{ p.name }}</span>
+        <span class="font-mono {% if p.rto_hours > p.mtpd_hours %}text-rose-600 font-semibold{% else %}text-emerald-600{% endif %} ml-2 shrink-0">
+          RTO {{ p.rto_hours }}h / MTPD {{ p.mtpd_hours }}h
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- DR summary -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-slate-900">Disaster Recovery</h3>
+      <a href="{{ url_for('dr') }}" class="text-xs text-brand-600 hover:underline">Manage →</a>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-slate-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-slate-900">{{ dr.total }}</div>
+        <div class="text-xs text-slate-500">DR Plans</div>
+      </div>
+      <div class="bg-emerald-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-emerald-600">{{ dr.meeting_targets }}</div>
+        <div class="text-xs text-slate-500">On Target</div>
+      </div>
+      <div class="bg-rose-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-rose-600">{{ dr.at_risk }}</div>
+        <div class="text-xs text-slate-500">At Risk</div>
+      </div>
+      <div class="bg-amber-50 rounded-lg p-3 text-center">
+        <div class="text-2xl font-bold text-amber-600">{{ dr.untested }}</div>
+        <div class="text-xs text-slate-500">Untested</div>
+      </div>
+    </div>
+    <!-- RTO/RPO gap mini-chart -->
+    {% if gaps %}
+    <div class="border-t border-slate-100 pt-3 space-y-2">
+      <div class="text-xs font-semibold text-slate-500 mb-2">RTO Gap per System</div>
+      {% for g in gaps[:4] %}
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-600 truncate flex-1">{{ g.system_name }}</span>
+        {% if g.rto_gap > 0 %}
+          <span class="text-rose-600 font-semibold shrink-0">+{{ g.rto_gap }}h RTO</span>
+        {% elif g.meets %}
+          <span class="text-emerald-600 shrink-0">✓ On target</span>
+        {% else %}
+          <span class="text-amber-600 shrink-0">RPO gap</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Incidents + Continuity -->
+  <div class="space-y-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold text-slate-900 text-sm">Incidents</h3>
+        <a href="{{ url_for('incidents') }}" class="text-xs text-brand-600 hover:underline">Manage →</a>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-center text-xs">
+        <div class="bg-rose-50 rounded-lg p-2"><div class="text-xl font-bold text-rose-600">{{ inc.open_critical }}</div><div class="text-slate-500">Critical Open</div></div>
+        <div class="bg-amber-50 rounded-lg p-2"><div class="text-xl font-bold text-amber-600">{{ inc.open }}</div><div class="text-slate-500">Total Open</div></div>
+        <div class="bg-emerald-50 rounded-lg p-2 col-span-2"><div class="text-xl font-bold text-emerald-600">{{ inc.resolved }}</div><div class="text-slate-500">Resolved</div></div>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold text-slate-900 text-sm">Business Continuity</h3>
+        <a href="{{ url_for('continuity') }}" class="text-xs text-brand-600 hover:underline">Manage →</a>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="bg-slate-50 rounded-lg p-2"><div class="text-xl font-bold text-slate-900">{{ cont.total }}</div><div class="text-slate-500">Plans</div></div>
+        <div class="bg-emerald-50 rounded-lg p-2"><div class="text-xl font-bold text-emerald-600">{{ cont.active }}</div><div class="text-slate-500">Active</div></div>
+        <div class="bg-sky-50 rounded-lg p-2"><div class="text-xl font-bold text-sky-600">{{ cont.tested }}</div><div class="text-slate-500">Tested</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RTO/RPO full gap table -->
+{% if gaps %}
+<div class="bg-white rounded-xl border border-slate-200 mb-6">
+  <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+    <h3 class="font-semibold text-slate-900">RTO / RPO Gap Matrix</h3>
+    <a href="{{ url_for('dr') }}" class="text-xs text-brand-600 hover:underline">Full DR plans →</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b border-slate-100 bg-slate-50">
+        <tr>
+          <th class="px-5 py-2.5 font-medium">System</th>
+          <th class="px-5 py-2.5 font-medium">Tier</th>
+          <th class="px-5 py-2.5 font-medium text-center">Target RTO</th>
+          <th class="px-5 py-2.5 font-medium text-center">Actual RTO</th>
+          <th class="px-5 py-2.5 font-medium text-center">RTO Gap</th>
+          <th class="px-5 py-2.5 font-medium text-center">Target RPO</th>
+          <th class="px-5 py-2.5 font-medium text-center">Actual RPO</th>
+          <th class="px-5 py-2.5 font-medium text-center">RPO Gap</th>
+          <th class="px-5 py-2.5 font-medium">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for g in gaps %}
+        <tr class="hover:bg-slate-50 {% if not g.meets %}bg-rose-50/20{% endif %}">
+          <td class="px-5 py-2.5 font-medium text-slate-800">{{ g.system_name }}</td>
+          <td class="px-5 py-2.5">{{ risk_badge(g.tier) }}</td>
+          <td class="px-5 py-2.5 text-center font-mono text-slate-500">{{ g.target_rto }}h</td>
+          <td class="px-5 py-2.5 text-center font-mono font-semibold {% if g.rto_gap > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ g.actual_rto }}h</td>
+          <td class="px-5 py-2.5 text-center text-xs font-semibold {% if g.rto_gap > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ '+' if g.rto_gap > 0 else '' }}{{ g.rto_gap }}h</td>
+          <td class="px-5 py-2.5 text-center font-mono text-slate-500">{{ g.target_rpo }}h</td>
+          <td class="px-5 py-2.5 text-center font-mono font-semibold {% if g.rpo_gap > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ g.actual_rpo }}h</td>
+          <td class="px-5 py-2.5 text-center text-xs font-semibold {% if g.rpo_gap > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ '+' if g.rpo_gap > 0 else '' }}{{ g.rpo_gap }}h</td>
+          <td class="px-5 py-2.5">
+            {% if g.meets %}<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800">On Target</span>
+            {% else %}<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800">At Risk</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Improvement actions -->
+<div class="bg-white rounded-xl border border-slate-200 p-6">
+  <h3 class="font-semibold text-slate-900 mb-3">Resilience Improvement Actions</h3>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+    {% if bia.breaching_mtpd > 0 %}
+    <div class="flex gap-3 p-3 bg-rose-50 rounded-lg border border-rose-100">
+      <span class="text-rose-500 text-lg shrink-0">⚠</span>
+      <div>
+        <div class="font-medium text-rose-800">Fix MTPD Breaches</div>
+        <div class="text-xs text-rose-600 mt-0.5">{{ bia.breaching_mtpd }} process(es) have RTO > MTPD — reduce RTO or extend MTPD.</div>
+        <a href="{{ url_for('bia') }}" class="text-xs text-rose-700 underline mt-1 block">Go to BIA →</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if dr.at_risk > 0 %}
+    <div class="flex gap-3 p-3 bg-orange-50 rounded-lg border border-orange-100">
+      <span class="text-orange-500 text-lg shrink-0">⚡</span>
+      <div>
+        <div class="font-medium text-orange-800">Resolve DR Target Gaps</div>
+        <div class="text-xs text-orange-600 mt-0.5">{{ dr.at_risk }} system(s) exceed RTO/RPO targets — upgrade strategy.</div>
+        <a href="{{ url_for('dr') }}" class="text-xs text-orange-700 underline mt-1 block">Go to DR Plans →</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if dr.untested > 0 %}
+    <div class="flex gap-3 p-3 bg-amber-50 rounded-lg border border-amber-100">
+      <span class="text-amber-500 text-lg shrink-0">🧪</span>
+      <div>
+        <div class="font-medium text-amber-800">Schedule DR Tests</div>
+        <div class="text-xs text-amber-600 mt-0.5">{{ dr.untested }} plan(s) have never been tested.</div>
+        <a href="{{ url_for('dr') }}" class="text-xs text-amber-700 underline mt-1 block">Record test →</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if inc.open_critical > 0 %}
+    <div class="flex gap-3 p-3 bg-rose-50 rounded-lg border border-rose-100">
+      <span class="text-rose-500 text-lg shrink-0">🔴</span>
+      <div>
+        <div class="font-medium text-rose-800">Resolve Critical Incidents</div>
+        <div class="text-xs text-rose-600 mt-0.5">{{ inc.open_critical }} critical incident(s) unresolved — each costs 10 points.</div>
+        <a href="{{ url_for('incidents') }}" class="text-xs text-rose-700 underline mt-1 block">Go to Incidents →</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if cont.total == 0 %}
+    <div class="flex gap-3 p-3 bg-sky-50 rounded-lg border border-sky-100">
+      <span class="text-sky-500 text-lg shrink-0">📋</span>
+      <div>
+        <div class="font-medium text-sky-800">Create Continuity Plans</div>
+        <div class="text-xs text-sky-600 mt-0.5">No BCM plans defined — document fallback procedures.</div>
+        <a href="{{ url_for('continuity') }}" class="text-xs text-sky-700 underline mt-1 block">Add plan →</a>
+      </div>
+    </div>
+    {% elif cont.tested < cont.total %}
+    <div class="flex gap-3 p-3 bg-sky-50 rounded-lg border border-sky-100">
+      <span class="text-sky-500 text-lg shrink-0">✅</span>
+      <div>
+        <div class="font-medium text-sky-800">Test Continuity Plans</div>
+        <div class="text-xs text-sky-600 mt-0.5">{{ cont.total - cont.tested }} plan(s) not yet tested.</div>
+        <a href="{{ url_for('continuity') }}" class="text-xs text-sky-700 underline mt-1 block">Mark tested →</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if r.overall >= 80 %}
+    <div class="flex gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+      <span class="text-emerald-500 text-lg shrink-0">🏆</span>
+      <div>
+        <div class="font-medium text-emerald-800">Strong Resilience Posture</div>
+        <div class="text-xs text-emerald-600 mt-0.5">Overall score {{ r.overall }}/100. Maintain by scheduling annual reviews.</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

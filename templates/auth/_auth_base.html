@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { brand: { 600: '#1d4ed8', 700: '#1e40af', 800: '#1e3a8a' } } } } }
+  </script>
+  <style>body{background:#0f172a}</style>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4 text-slate-800">
+  <div class="w-full max-w-md">
+    <div class="flex items-center justify-center gap-2 mb-6">
+      <div class="h-10 w-10 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold">CG</div>
+      <div class="text-white">
+        <div class="font-semibold leading-tight">Compliance Guardian</div>
+        <div class="text-xs text-slate-400 leading-tight">Copilot · v{{ app_version }}</div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl p-8">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="mb-4 rounded-lg px-4 py-2.5 text-sm
+                    {{ 'bg-emerald-50 text-emerald-800 border border-emerald-200' if category=='success'
+                       else 'bg-rose-50 text-rose-800 border border-rose-200' }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block card %}{% endblock %}
+    </div>
+
+    <p class="text-center text-xs text-slate-500 mt-6">{% block footer %}{% endblock %}</p>
+  </div>
+</body>
+</html>

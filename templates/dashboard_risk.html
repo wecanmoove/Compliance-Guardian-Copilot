@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge, score_bar %}
+{% block title %}Risk Dashboard · {{ app_name }}{% endblock %}
+{% block heading %}Risk Management Dashboard{% endblock %}
+{% block subheading %}Contract risk exposure, findings heatmap, and open incidents{% endblock %}
+
+{% block content %}
+<!-- KPI row -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-xs text-slate-500 uppercase tracking-wide">Documents</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.total }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-xs text-slate-500 uppercase tracking-wide">Avg Risk Score</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ stats.avg_risk }}<span class="text-sm font-normal text-slate-400">/100</span></div>
+    <div class="mt-2">{{ score_bar(stats.avg_risk) }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-xs text-slate-500 uppercase tracking-wide">Critical Docs</div>
+    <div class="mt-1 text-3xl font-bold text-rose-600">{{ stats.critical }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-xs text-slate-500 uppercase tracking-wide">Total Findings</div>
+    <div class="mt-1 text-3xl font-bold text-orange-600">{{ fb.total }}</div>
+    <div class="text-xs text-slate-400 mt-1">{{ fb.by_level.critical }} critical · {{ fb.by_level.high }} high</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-xs text-slate-500 uppercase tracking-wide">Open Incidents</div>
+    <div class="mt-1 text-3xl font-bold text-amber-600">{{ inc.open }}</div>
+    <div class="text-xs text-slate-400 mt-1">{{ inc.open_critical }} critical open</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- Risk severity breakdown -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Findings by Severity</h3>
+    {% set colors = {'critical':'bg-rose-500','high':'bg-orange-500','medium':'bg-amber-400','low':'bg-emerald-400'} %}
+    {% set total_f = fb.total or 1 %}
+    <div class="space-y-3">
+      {% for lvl in ['critical','high','medium','low'] %}
+      {% set n = fb.by_level[lvl] %}
+      <div class="flex items-center gap-3">
+        <div class="w-16 text-xs font-medium text-slate-600">{{ lvl|capitalize }}</div>
+        <div class="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+          <div class="{{ colors[lvl] }} h-4 rounded-full transition-all" style="width:{{ (100*n/total_f)|round }}%"></div>
+        </div>
+        <div class="w-8 text-xs text-right font-bold text-slate-700">{{ n }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('findings') }}" class="mt-4 block text-xs text-brand-600 hover:underline">View all findings →</a>
+  </div>
+
+  <!-- Findings by category -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Top Risk Categories</h3>
+    {% if fb.by_category %}
+    {% set cmax = fb.by_category.values()|list|max or 1 %}
+    <div class="space-y-2.5">
+      {% for cat, n in (fb.by_category.items()|list)[:8] %}
+      <div>
+        <div class="flex justify-between text-xs text-slate-600 mb-1"><span class="truncate">{{ cat }}</span><span class="font-semibold ml-2">{{ n }}</span></div>
+        <div class="w-full bg-slate-100 rounded-full h-2">
+          <div class="bg-brand-600 h-2 rounded-full" style="width:{{ (100*n/cmax)|round }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="text-sm text-slate-400">No findings yet.</p>{% endif %}
+  </div>
+
+  <!-- Open incidents -->
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">Incident Status</h3>
+    {% set icolors = {'open':'bg-rose-500','investigating':'bg-amber-500','mitigated':'bg-sky-400','resolved':'bg-emerald-400'} %}
+    {% set itotal = inc.total or 1 %}
+    <div class="space-y-3">
+      {% for status, n, label in [('open', inc.open, 'Open'),('investigating', inc.open, 'Investigating'),('resolved', inc.resolved, 'Resolved')] %}
+      <div class="flex items-center gap-3">
+        <div class="w-24 text-xs font-medium text-slate-600">{{ label }}</div>
+        <div class="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+          <div class="{{ icolors.get(status,'bg-slate-400') }} h-4 rounded-full" style="width:{{ [100, (100*n/itotal)|round]|min }}%"></div>
+        </div>
+        <div class="w-6 text-xs text-right font-bold text-slate-700">{{ n }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('incidents') }}" class="mt-4 block text-xs text-brand-600 hover:underline">Manage incidents →</a>
+  </div>
+</div>
+
+<!-- Top 10 critical/high findings -->
+<div class="bg-white rounded-xl border border-slate-200">
+  <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+    <h3 class="font-semibold text-slate-900">Top Risk Findings</h3>
+    <a href="{{ url_for('findings') }}" class="text-xs text-brand-600 hover:underline">View all →</a>
+  </div>
+  {% if top_findings %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500 border-b border-slate-100 bg-slate-50">
+      <tr>
+        <th class="px-5 py-3 font-medium">Severity</th>
+        <th class="px-5 py-3 font-medium">Category</th>
+        <th class="px-5 py-3 font-medium">Finding</th>
+        <th class="px-5 py-3 font-medium">Document</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for f in top_findings %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-5 py-3">{{ risk_badge(f.level) }}</td>
+        <td class="px-5 py-3 font-medium text-slate-700">{{ f.category }}</td>
+        <td class="px-5 py-3 text-slate-600 max-w-xs truncate">{{ f.description }}</td>
+        <td class="px-5 py-3"><a href="{{ url_for('document_detail', doc_id=f.doc_id) }}" class="text-brand-600 hover:underline text-xs">{{ f.doc_name }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="px-6 py-10 text-center text-slate-400 text-sm">No findings yet — <a href="{{ url_for('upload') }}" class="text-brand-600 hover:underline">upload a document</a> to start.</div>
+  {% endif %}
+</div>
+{% endblock %}

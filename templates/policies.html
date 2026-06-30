@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import risk_badge %}
+{% block title %}Policies · {{ app_name }}{% endblock %}
+{% block heading %}Policy Framework{% endblock %}
+{% block subheading %}Compliance requirement coverage across {{ doc_count }} analyzed document{{ '' if doc_count == 1 else 's' }}{% endblock %}
+
+{% block content %}
+{% set overall_pct = (coverage | map(attribute='pct') | list | sum // (coverage | length)) if coverage else 0 %}
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Requirements Tracked</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ coverage | length }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Documents Analyzed</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900">{{ doc_count }}</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="text-sm text-slate-500">Avg Requirement Coverage</div>
+    <div class="mt-1 text-3xl font-bold {% if overall_pct >= 80 %}text-emerald-600{% elif overall_pct >= 50 %}text-amber-600{% else %}text-rose-600{% endif %}">{{ overall_pct }}%</div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200">
+  <div class="px-6 py-4 border-b border-slate-200">
+    <h2 class="font-semibold text-slate-900">Requirement Coverage Matrix</h2>
+    <p class="text-xs text-slate-400 mt-0.5">How many analyzed documents satisfy each policy requirement.</p>
+  </div>
+  {% if coverage %}
+  <div class="divide-y divide-slate-100">
+    {% for r in coverage|sort(attribute='pct') %}
+    <div class="px-6 py-4 hover:bg-slate-50 {% if r.pct == 0 and doc_count > 0 %}bg-rose-50/30{% endif %}">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-medium text-slate-800">{{ r.title }}</span>
+            {{ risk_badge(r.severity) }}
+          </div>
+          <p class="text-xs text-slate-500 mb-2">{{ r.guidance }}</p>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 bg-slate-100 rounded-full h-2">
+              <div class="h-2 rounded-full {% if r.pct >= 80 %}bg-emerald-500{% elif r.pct >= 50 %}bg-amber-500{% elif r.pct > 0 %}bg-orange-500{% else %}bg-rose-400{% endif %}"
+                   style="width: {{ r.pct }}%"></div>
+            </div>
+            <span class="text-sm font-medium text-slate-700 shrink-0">{{ r.met }}/{{ r.total }} ({{ r.pct }}%)</span>
+          </div>
+        </div>
+        {% if doc_count > 0 %}
+        <div class="shrink-0 text-right text-xs">
+          {% if r.pct == 100 %}<span class="text-emerald-600 font-semibold">✓ All covered</span>
+          {% elif r.met == 0 %}<span class="text-rose-600 font-semibold">✗ Not found</span>
+          {% else %}<span class="text-amber-600">Partial</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if r.phrases %}
+      <details class="mt-2">
+        <summary class="text-xs text-slate-400 cursor-pointer hover:text-slate-600">View detection phrases</summary>
+        <div class="mt-1 flex flex-wrap gap-1">
+          {% for ph in r.phrases %}<code class="bg-slate-100 rounded px-1.5 py-0.5 text-xs text-slate-600">{{ ph }}</code>{% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="px-6 py-12 text-center text-slate-500">
+    No documents analyzed yet.
+    <a href="{{ url_for('upload') }}" class="inline-block mt-3 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Upload a document</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
